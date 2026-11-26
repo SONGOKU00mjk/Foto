@@ -36,6 +36,51 @@ runtime footprint: no GTK, no Qt, no GPU requirement.
 - **Small and quick** — ~5.2 MB stripped binary, ~32 ms to first frame, ~40 MB
   warm picker RSS, no GTK/Qt/Pango/Cairo.
 
+## foto vs fuzzel
+
+Comparison against the fuzzel installed on this machine:
+`fuzzel 1.15.0 +cairo +png +svg(resvg)`, Arch package `1.15.0-3`,
+binary `/usr/bin/fuzzel` (245,152 bytes, 327.65 KiB installed).
+
+fuzzel is an excellent, mature, deliberately small launcher. foto is larger
+because it bundles a software renderer, image decoding, a wallpaper browser and
+a background daemon. They solve overlapping but different jobs.
+
+| Capability | foto 0.2.1 | fuzzel 1.15.0 |
+|---|---|---|
+| Primary purpose | Image-aware launcher **and wallpaper picker** | Application launcher |
+| XDG apps, icons, desktop actions, frecency | Yes | Yes |
+| dmenu mode | Yes | Yes |
+| Advanced dmenu fields | No | Yes (dmenu0, with-nth, accept-nth, only-match) |
+| Clipboard paste | Yes | Yes |
+| IME (text-input-v3) | Yes | Yes |
+| Fractional scaling | Yes | Yes |
+| Per-output targeting | Yes (picker: Alt+O) | Yes (--output) |
+| Wallpaper grid and large preview | **Yes** | No |
+| Native wallpaper daemon | **Yes** (foto wall-daemon) | No |
+| Wallpaper backends | wally, swaybg, awww, native, command | None |
+| Configuration format | Strict KDL | INI |
+| Built-in themes | Five named themes + custom KDL | Color keys/CLI, no named theme set |
+| Configurable multi-chord key bindings | Yes | Yes |
+| Fade-in/out and selection slide | Yes | No fade/slide option in --help |
+| Binary size | 5.2 MiB | 240 KiB |
+| Installed size | 5.23 MiB | 328 KiB |
+| Runtime libraries | libxkbcommon | cairo, fcft, fontconfig, libpng, pixman, wayland, resvg |
+| First-frame benchmark | ~32 ms (foto --bench-startup) | No equivalent benchmark |
+| Maturity | 0.2.1, new project | 1.15.0, long-established |
+| License | GPL-3.0-only | MIT |
+
+**Choose fuzzel** when the smallest possible launcher, the widest dmenu field
+handling and a long-established codebase matter most. **Choose foto** when you
+want to browse wallpapers with previews, apply them per output, and use the same
+KDL-configured surface for launching applications. Both can coexist; bind them
+to different shortcuts.
+
+foto does not claim to be faster than fuzzel in absolute terms: its binary is
+roughly 16× larger when installed and it decodes images. The 32 ms figure is
+foto's own first-frame measurement; fuzzel does not expose an equivalent
+benchmark, so no direct startup comparison is made here.
+
 ## Requirements
 
 | Component | Requirement |
