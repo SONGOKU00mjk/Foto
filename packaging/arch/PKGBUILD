@@ -1,6 +1,6 @@
 # Maintainer: foto contributors <songokubesto@outlook.com>
 pkgname=foto
-pkgver=0.2.2
+pkgver=0.2.3
 pkgrel=1
 pkgdesc="Fast, image-aware Wayland launcher and wallpaper picker"
 arch=('x86_64')

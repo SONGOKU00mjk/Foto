@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.3
+
+### Added
+
+- One-line installer:
+  `curl -fsSL https://github.com/SONGOKU00mjk/Foto/releases/latest/download/install.sh | bash`
+- Ready-to-copy compositor files for Hyprland, sway and MangoWC:
+  `contrib/hyprland.conf`, `contrib/sway.conf`, `contrib/mango.conf`.
+- MangoWC section in the compositor guide, including `exec_once`, `spawn`
+  bindings and config validation.
+
+### Changed
+
+- The standalone installer verifies the release SHA-256, installs
+  `libxkbcommon`, refreshes a shadowing `~/.local/bin/foto`, and writes the
+  commented config.
+- Release asset `install.sh` is now the standalone one-liner.
+- Version 0.2.3.
+
 ## 0.2.2
 
 ### Added

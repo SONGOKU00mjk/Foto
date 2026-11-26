@@ -31,4 +31,4 @@ gh release create "$tag" \
     "dist/foto-${version}-1.x86_64.rpm" \
     "dist/foto-${version}-1-x86_64.pkg.tar.zst" \
     assets/config.example.kdl \
-    contrib/install.sh
+    install.sh

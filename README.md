@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/SONGOKU00mjk/Foto/actions/workflows/ci.yml/badge.svg)](https://github.com/SONGOKU00mjk/Foto/actions/workflows/ci.yml)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.2-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.3-informational.svg)](CHANGELOG.md)
 [![Wayland](https://img.shields.io/badge/Wayland-layer--shell-7aa2f7.svg)](https://wayland.freedesktop.org/)
 
 **foto** is a fast, image-aware application launcher and wallpaper picker for
@@ -54,7 +54,7 @@ fuzzel is an excellent, mature, deliberately small launcher. foto is larger
 because it bundles a software renderer, image decoding, a wallpaper browser and
 a background daemon. They solve overlapping but different jobs.
 
-| Capability | foto 0.2.2 | fuzzel 1.15.0 |
+| Capability | foto 0.2.3 | fuzzel 1.15.0 |
 |---|---|---|
 | Primary purpose | Image-aware launcher **and wallpaper picker** | Application launcher |
 | XDG apps, icons, desktop actions, frecency | Yes | Yes |
@@ -76,7 +76,7 @@ a background daemon. They solve overlapping but different jobs.
 | Runtime libraries | libxkbcommon | cairo, fcft, fontconfig, libpng, pixman, wayland, resvg |
 | Direct dependency footprint | ~1.1 MiB (libxkbcommon) | ~20 MiB (resvg alone 13.2 MiB; cairo 1.8; fontconfig 1.4) |
 | First-frame benchmark | ~32 ms (foto --bench-startup) | No equivalent benchmark |
-| Maturity | 0.2.2, new project | 1.15.0, long-established |
+| Maturity | 0.2.3, new project | 1.15.0, long-established |
 | License | GPL-3.0-only | MIT |
 
 **Choose fuzzel** when the smallest possible launcher, the widest dmenu field
@@ -112,7 +112,21 @@ The installer detects Arch, Debian/Ubuntu, Fedora/RHEL and openSUSE and installs
 
 ## Installation
 
-### Installer (recommended)
+### One-line install (recommended)
+
+```bash
+curl -fsSL https://github.com/SONGOKU00mjk/Foto/releases/latest/download/install.sh | bash
+```
+
+This downloads the latest release, verifies its SHA-256, installs
+`libxkbcommon` if needed, and writes the commented config. Pass `--user` to
+avoid `/usr/local`, or `--no-deps` to skip package-manager calls:
+
+```bash
+curl -fsSL https://github.com/SONGOKU00mjk/Foto/releases/latest/download/install.sh | bash -s -- --user
+```
+
+### Clone and install
 
 ```bash
 git clone https://github.com/SONGOKU00mjk/Foto
@@ -136,13 +150,13 @@ package), `--no-deps` (skip package-manager calls).
 
 ```bash
 # Debian / Ubuntu
-sudo apt install ./foto_0.2.2_amd64.deb
+sudo apt install ./foto_0.2.3_amd64.deb
 
 # Fedora / RHEL
-sudo dnf install ./foto-0.2.2-1.x86_64.rpm
+sudo dnf install ./foto-0.2.3-1.x86_64.rpm
 
 # Arch Linux
-sudo pacman -U foto-0.2.2-1-x86_64.pkg.tar.zst
+sudo pacman -U foto-0.2.3-1-x86_64.pkg.tar.zst
 ```
 
 All packages install the binary, desktop entry, icon, man page, example config
@@ -179,9 +193,12 @@ binds {
 Run `foto doctor` to confirm Wayland, layer-shell, catalogs, the backend and the
 state/cache directories.
 
-Other compositors (sway, Hyprland, river, labwc, Wayfire) and their autostart,
-key-binding and blur rules are covered in
-[docs/compositors.md](docs/compositors.md).
+Other compositors (sway, Hyprland, MangoWC, river, labwc, Wayfire) and their
+autostart, key-binding and blur rules are covered in
+[docs/compositors.md](docs/compositors.md), with ready-to-copy files in
+[`contrib/sway.conf`](contrib/sway.conf),
+[`contrib/hyprland.conf`](contrib/hyprland.conf) and
+[`contrib/mango.conf`](contrib/mango.conf).
 
 ## Configuration
 

@@ -53,6 +53,8 @@ keep `backend "wally"` in the config.
 
 ## sway
 
+A ready-to-copy file is [`contrib/sway.conf`](../contrib/sway.conf).
+
 `~/.config/sway/config`:
 
 ```sway
@@ -69,6 +71,8 @@ blocks. If you use wally, start it with your normal wallpaper autostart instead
 of the native daemon.
 
 ## Hyprland
+
+A ready-to-copy file is [`contrib/hyprland.conf`](../contrib/hyprland.conf).
 
 `~/.config/hypr/hyprland.conf`:
 
@@ -124,6 +128,28 @@ foto wall-daemon &
 ```
 
 labwc supports layer-shell; no extra rule is needed.
+
+## MangoWC
+
+MangoWC reads `~/.config/mango/config.conf` and supports `exec_once` plus
+`spawn` bindings. A ready-to-copy file is [`contrib/mango.conf`](../contrib/mango.conf).
+
+```ini
+exec_once=foto wall-daemon
+
+bind=SUPER,d,spawn,foto
+bind=SUPER+SHIFT,w,spawn,foto wallpaper
+bind=SUPER+CTRL,w,spawn,foto wallpaper next
+```
+
+Validate the configuration without restarting:
+
+```bash
+mango -c ~/.config/mango/config.conf -p
+```
+
+MangoWC supports layer-shell surfaces; the launcher and native wallpaper
+daemon do not need extra layer rules.
 
 ## Wayfire
 
