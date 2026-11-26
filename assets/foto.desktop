@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=foto
+GenericName=Application Launcher
+Comment=Fast, image-aware Wayland launcher and wallpaper picker
+Exec=foto
+Icon=foto
+Terminal=false
+Categories=Utility;
+Keywords=launcher;wallpaper;run;dmenu;wayland;
+StartupNotify=true

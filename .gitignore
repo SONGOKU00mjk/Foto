@@ -1,0 +1,7 @@
+/target
+/.cargo-home
+/.tools
+/dist/*.deb
+/dist/*.rpm
+/dist/*.pkg.tar.zst
+*.png.tmp

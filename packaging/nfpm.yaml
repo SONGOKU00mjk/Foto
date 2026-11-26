@@ -1,0 +1,40 @@
+name: foto
+arch: amd64
+platform: linux
+version: __VERSION__
+section: utils
+priority: optional
+maintainer: foto contributors <songokubesto@outlook.com>
+description: Fast, image-aware Wayland launcher and wallpaper picker
+vendor: foto
+homepage: https://github.com/songoku00mjk/foto
+license: GPL-3.0-only
+provides:
+  - foto
+depends:
+  - libxkbcommon0
+overrides:
+  rpm:
+    depends:
+      - libxkbcommon
+contents:
+  - src: dist/foto
+    dst: /usr/bin/foto
+    file_info:
+      mode: 0755
+  - src: assets/foto.desktop
+    dst: /usr/share/applications/foto.desktop
+  - src: assets/foto.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/foto.svg
+  - src: docs/foto.1
+    dst: /usr/share/man/man1/foto.1
+  - src: assets/config.example.kdl
+    dst: /usr/share/doc/foto/config.example.kdl
+  - src: README.md
+    dst: /usr/share/doc/foto/README.md
+  - src: CHANGELOG.md
+    dst: /usr/share/doc/foto/CHANGELOG.md
+  - src: LICENSE
+    dst: /usr/share/licenses/foto/LICENSE
+  - src: LICENSE
+    dst: /usr/share/doc/foto/copyright

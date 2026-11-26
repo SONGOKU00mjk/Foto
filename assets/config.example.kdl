@@ -1,0 +1,153 @@
+// foto — fully commented configuration.
+// Every option is shown at its default (except the wallpaper directory).
+// Unknown keys are errors on purpose. Delete any line to fall back to its default.
+// Validate with: foto --check-config
+
+config-version 1
+
+// Font families are tried in order; the first one is preferred, the rest are
+// fallbacks for missing glyphs (Nerd Font icons live in the extra families).
+font "ComicShannsMono Nerd Font Mono" "JetBrainsMono Nerd Font" size=15
+// Built-in palettes: tokyo-night, catppuccin-mocha, gruvbox-dark, nord, dracula.
+// A name that is not built in is loaded from ~/.config/foto/themes/<name>.kdl
+// (a colors-only KDL file). The colors block below overrides the theme.
+theme "tokyo-night"
+// Command used for desktop entries with Terminal=true.
+terminal "kitty -e"
+// Layer-shell namespace; match it in your compositor's blur/rounding rules.
+namespace "foto"
+// Icon theme name, then hicolor, then /usr/share/pixmaps.
+icon-theme "Adwaita"
+use-bold #true
+
+window {
+    width 640                 // window width in logical pixels
+    height 440                // maximum height; auto-height shrinks it to the content
+    position "center"         // center | top | bottom
+    margin-x 0                // horizontal inset for top/bottom positions
+    margin-y 0                // vertical inset for top/bottom positions
+    padding 16                // inner padding around the prompt and list
+    radius 14                 // window corner radius (compositor may add blur/rounding)
+    border-width 2            // 0 removes the border
+    icon-size 24              // app icon / monogram size
+    line-height 1.35          // text line-height factor
+    gap 8                     // header-to-list and list row gap
+    row-height 0              // 0 = icon/font derived row height
+    selection-radius 10       // selected row pill radius
+    selection-bar #true       // accent bar on the selected row
+    auto-height #true         // shrink the window to fit the matches
+    icon-background #true     // rounded tile behind app icons
+    close-on-focus-loss #true // close when the keyboard focus leaves
+    hide-before-typing #false // show only the prompt until you type
+    animations #true          // master switch for the fade animations
+    prompt "> "               // prompt shown before the query
+    placeholder "Type to search — Tab: wallpapers" // hint when the query is empty
+}
+
+colors {
+    background "1a1b26e6"     // gradient start (8 hex digits = alpha)
+    background-2 "24283be6"   // gradient end
+    accent "bb9af7"           // accent bar, current-wallpaper dot, glow
+    text "c0caf5"
+    prompt "7aa2f7"
+    input "c0caf5"
+    placeholder "565f89"
+    match "bb9af7"            // matched characters
+    selection "283457"
+    selection-text "c0caf5"
+    selection-match "7dcfff"
+    border "7aa2f7"
+    counter "565f89"
+    message "c0caf5"
+    icon-tile "2a2e42cc"      // tile behind app icons
+}
+
+search {
+    mode "fzf"                // fzf | substring | exact
+    smart-case #true          // uppercase in the query => case sensitive
+    fields "name" "generic" "comment" "keywords" "exec"
+    min-fuzzy-length 2        // reserved
+    history #true             // frecency cache in ~/.local/state/foto/usage.json
+}
+
+apps {
+    filter-desktop #false     // honor OnlyShowIn / NotShowIn
+    show-actions #false       // list desktop actions ("App — New Window") as entries
+    activation #true          // pass XDG_ACTIVATION_TOKEN to launched apps
+}
+
+effects {
+    gradient #true            // background gradient between background and background-2
+    gradient-angle 135        // degrees
+    fade #true                // soft fade-in/out (close also fades)
+    fade-ms 110               // fade duration; 0 disables it
+    selection-glow #true      // subtle accent glow around the selected row/cell
+    top-highlight #true       // 1px inner highlight at the top edge
+}
+
+// Every action accepts one or more key chords. Modifiers: Ctrl, Alt, Shift,
+// Super. Key names: Return, KP_Enter, Escape, Tab, BackSpace, Delete, Up,
+// Down, Left, Right, Home, End, Page_Up, Page_Down, F1..F12, or one character.
+keybinds {
+    up "Up" "Ctrl+p"
+    down "Down" "Ctrl+n"
+    page-up "Page_Up"
+    page-down "Page_Down"
+    home "Home"
+    end "End"
+    close "Escape"
+    accept "Return" "KP_Enter"
+    mode "Tab"
+    random "Alt+r"
+    rescan "Ctrl+r"
+    output "Alt+o"
+    paste "Ctrl+v"
+    clear "Ctrl+u"
+    delete-word "Ctrl+w"
+    cursor-home "Ctrl+a"
+    cursor-end "Ctrl+e"
+    delete-backward "BackSpace"
+    delete-forward "Delete"
+}
+
+wallpaper {
+    dir "~/Pictures/wallpapers" // recursive image directory
+    recursive #true
+    extensions "jpg" "jpeg" "png" "webp" "gif" "bmp"
+    backend "wally"           // wally | swaybg | awww | native | command
+    // native uses the built-in daemon: run "foto wall-daemon" (or let foto start it)
+    // with mode/transition values from the wally block below.
+    width 960                 // picker width
+    height 660                // picker maximum height
+    grid-size 112             // thumbnail cell size
+    columns 0                 // 0 = fit as many columns as possible
+    preview #true             // large preview panel for the selected wallpaper
+    preview-width 420         // preview panel width in logical pixels
+    close-after-apply #true
+    gap 8                     // space between thumbnail cells
+    label #true               // show file names under thumbnails
+    label-size 0              // 0 = font size * 0.85
+    current-marker #true      // accent dot on the active wallpaper
+
+    wally {
+        mode "fill"           // fill | fit | stretch | center | tile
+        transition "fade"     // fade | wipe
+        duration 300          // milliseconds
+        replace #true         // use --replace when no daemon is running
+    }
+
+    // Alternative: the built-in daemon (static images, fill/fit/stretch/center/tile).
+    // backend "native"
+
+    // Alternative: let swaybg paint the wallpaper.
+    // backend "swaybg"
+
+    // Alternative: an argv array. {} is replaced by the image path at argv
+    // level (no shell involved), so spaces and quotes are safe.
+    // backend "command"
+    // command "wally" "--replace" "-m" "fill" "-i" "{}"
+
+    // Alternative: a shell command. The path is available as $FOTO_WALLPAPER
+    // and the output name as $FOTO_OUTPUT; do not interpolate the path.
+    // shell-command "wally --replace -m fill -i \"$FOTO_WALLPAPER\""
+}

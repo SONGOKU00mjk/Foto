@@ -1,0 +1,32 @@
+// foto on niri. Replace your fuzzel binds with these and add the layer rule.
+
+layer-rule {
+    match namespace="foto"
+    background-effect {
+        blur true
+    }
+    geometry-corner-radius 12
+}
+
+// Only needed when using the built-in "native" wallpaper backend.
+layer-rule {
+    match namespace="foto-wall"
+    place-within-backdrop true
+}
+
+binds {
+    // Application launcher
+    Mod+A hotkey-overlay-title="Run an Application: foto" { spawn "foto"; }
+
+    // Clipboard history (same flow as the old fuzzel bind)
+    Mod+D { spawn-sh "clip=$(cliphist list | foto --dmenu) && [ -n \"$clip\" ] && printf '%s' \"$clip\" | cliphist decode | wl-copy"; }
+
+    // Wallpaper picker
+    Mod+Alt+W hotkey-overlay-title="Set Wallpaper: foto" { spawn "foto" "wallpaper"; }
+
+    // Next wallpaper without opening the picker
+    Mod+Shift+W { spawn "foto" "wallpaper" "next"; }
+
+    // A one-line prompt dialog (optional)
+    // Mod+Shift+P { spawn-sh "name=$(foto --prompt-only 'Rename: ') && echo \"$name\""; }
+}

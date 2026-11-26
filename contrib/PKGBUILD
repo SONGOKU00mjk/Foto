@@ -1,0 +1,31 @@
+# Maintainer: foto contributors
+pkgname=foto
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="A fast, image-aware Wayland launcher with KDL configuration"
+arch=('x86_64')
+url="https://github.com/songoku00mjk/foto"
+license=('GPL-3.0-only')
+depends=('wayland' 'libxkbcommon' 'fontconfig' 'gcc-libs')
+makedepends=('cargo' 'rust')
+optdepends=(
+  'wally: recommended wallpaper backend'
+  'swaybg: alternative wallpaper backend'
+  'awww: alternative wallpaper backend'
+)
+source=("$pkgname-$pkgver.tar.gz::https://github.com/songoku00mjk/foto/archive/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/$pkgname-$pkgver"
+  export CARGO_HOME="$srcdir/cargo-home"
+  cargo build --release --locked
+}
+
+package() {
+  cd "$srcdir/$pkgname-$pkgver"
+  install -Dm755 target/release/foto "$pkgdir/usr/bin/foto"
+  install -Dm644 assets/config.example.kdl "$pkgdir/usr/share/doc/foto/config.example.kdl"
+  install -Dm644 contrib/niri-binds.kdl "$pkgdir/usr/share/doc/foto/niri-binds.kdl"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/foto/LICENSE"
+}

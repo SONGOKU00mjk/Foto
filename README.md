@@ -1,0 +1,260 @@
+# foto
+
+[![CI](https://github.com/songoku00mjk/foto/actions/workflows/ci.yml/badge.svg)](https://github.com/songoku00mjk/foto/actions/workflows/ci.yml)
+[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-0.2.0-informational.svg)](CHANGELOG.md)
+[![Wayland](https://img.shields.io/badge/Wayland-layer--shell-7aa2f7.svg)](https://wayland.freedesktop.org/)
+
+**foto** is a fast, image-aware application launcher and wallpaper picker for
+Wayland compositors implementing `zwlr_layer_shell_v1` (niri, sway, Hyprland,
+river). It replaces fuzzel-style launchers while adding a visual wallpaper
+browser, a native background daemon, KDL configuration and a deliberately small
+runtime footprint: no GTK, no Qt, no GPU requirement.
+
+![foto launcher](docs/screenshot.png)
+
+## Highlights
+
+- **Launcher** — XDG desktop entries, themed PNG/SVG icons, fuzzy matching with
+  highlight ranges, smart case, per-field weights, frecency history, desktop
+  actions, xdg-activation tokens and terminal entries.
+- **dmenu** — `foto --dmenu` reads stdin and writes only the selection; supports
+  `--index`, `--prompt-only`, `--password`, `--search` and `--select-index`.
+- **Wallpapers** — recursive catalog, progressive thumbnails, large preview with
+  resolution/format/size/folder, current-wallpaper marker, per-output targeting.
+- **Backends** — wally (animated wallpapers, default), swaybg, awww, the native
+  daemon or an argv/shell command.
+- **Native daemon** — `foto wall-daemon` owns one background layer surface per
+  output, supports fill/fit/stretch/center/tile, restores the last wallpaper and
+  accepts per-output commands over a Unix socket.
+- **Configuration** — strict KDL schema with `path:line:column` errors, five
+  built-in themes, colors-only custom themes, every visual option configurable,
+  and fully configurable multi-chord key bindings.
+- **Comfort** — clipboard paste, IME (text-input-v3), fractional scaling,
+  password mode, mouse click/double-click/scroll, selection slide animation,
+  fade-in/out, auto-height and content-sized windows.
+- **Small and quick** — ~5.2 MB stripped binary, ~32 ms to first frame, ~40 MB
+  warm picker RSS, no GTK/Qt/Pango/Cairo.
+
+## Requirements
+
+| Component | Requirement |
+|---|---|
+| Session | Wayland with `zwlr_layer_shell_v1` (niri is the reference compositor) |
+| Runtime | `libxkbcommon` (`libxkbcommon0` on Debian/Ubuntu) |
+| Wallpapers | Optional: `wally`, `swaybg` or `awww`; the native backend has no extra dependency |
+| Build | Rust 1.95 or newer, `pkg-config` |
+
+The installer detects Arch, Debian/Ubuntu, Fedora/RHEL and openSUSE and installs
+`libxkbcommon` through the system package manager before continuing.
+
+## Installation
+
+### Installer (recommended)
+
+```bash
+git clone https://github.com/songoku00mjk/foto
+cd foto
+./contrib/install.sh
+```
+
+The installer:
+
+1. detects the distribution and installs `libxkbcommon` if it is missing;
+2. installs the matching `.deb`, `.rpm` or Arch package when one is available;
+3. otherwise installs the prebuilt binary to `$XDG_BIN_HOME` or `~/.local/bin`
+   (downloading the release and verifying its SHA-256 when `dist/foto` is absent);
+4. writes the complete commented config with `foto config init`;
+5. backs up an old prototype config and prints the niri setup snippet.
+
+Options: `--build` (compile from source), `--user` (never install a system
+package), `--no-deps` (skip package-manager calls).
+
+### Packages
+
+```bash
+# Debian / Ubuntu
+sudo apt install ./foto_0.2.0_amd64.deb
+
+# Fedora / RHEL
+sudo dnf install ./foto-0.2.0-1.x86_64.rpm
+
+# Arch Linux
+sudo pacman -U foto-0.2.0-1-x86_64.pkg.tar.zst
+```
+
+All packages install the binary, desktop entry, icon, man page, example config
+and GPL-3.0 license.
+
+### From source
+
+```bash
+cargo build --release --locked
+install -Dm755 target/release/foto ~/.local/bin/foto
+foto config init
+```
+
+## Quick start (niri)
+
+Add the layer rules and key bindings from
+[`contrib/niri-binds.kdl`](contrib/niri-binds.kdl):
+
+```kdl
+layer-rule {
+    match namespace="foto"
+    background-effect { blur true }
+    geometry-corner-radius 12
+}
+
+binds {
+    Mod+A { spawn "foto"; }
+    Mod+D { spawn-sh "clip=$(cliphist list | foto --dmenu) && [ -n \"$clip\" ] && printf '%s' \"$clip\" | cliphist decode | wl-copy"; }
+    Mod+Alt+W { spawn "foto" "wallpaper"; }
+    Mod+Shift+W { spawn "foto" "wallpaper" "next"; }
+}
+```
+
+Run `foto doctor` to confirm Wayland, layer-shell, catalogs, the backend and the
+state/cache directories.
+
+## Configuration
+
+`foto config init` writes `~/.config/foto/config.kdl` with every option and a
+comment. The configuration is validated strictly; unknown keys are errors.
+See [`docs/config-reference.md`](docs/config-reference.md) for the full schema and
+[`assets/config.example.kdl`](assets/config.example.kdl) for the template.
+
+A minimal example:
+
+```kdl
+font "JetBrainsMono Nerd Font" size=15
+theme "tokyo-night"
+terminal "kitty -e"
+
+window {
+    width 640
+    height 440
+    auto-height #true
+    radius 14
+    padding 16
+}
+
+wallpaper {
+    dir "~/Pictures/wallpapers"
+    backend "wally"
+    preview #true
+}
+```
+
+Useful commands:
+
+```bash
+foto config path       # resolved config path
+foto config print      # effective configuration as KDL
+foto config init       # complete commented template (--force to replace)
+foto --check-config    # validate and exit
+```
+
+## Keys
+
+Defaults; every action can be remapped in the `keybinds` block.
+
+| Context | Binding |
+|---|---|
+| Any | `Esc` close, `Tab` toggle apps / wallpapers |
+| Text | typing, Backspace/Delete, Ctrl+W/U/A/E, Left/Right/Home/End, Ctrl+V paste |
+| List/grid | Up/Down, PageUp/PageDown (hold to repeat), mouse wheel |
+| Apps | `Enter` launch, click to select, double-click to launch |
+| Wallpapers | `Enter` apply, `Alt+R` random, `Ctrl+R` rescan, `Alt+O` cycle output |
+| dmenu | `Enter` print selection, `Esc` cancel |
+
+## Wallpaper backends
+
+| Backend | Notes |
+|---|---|
+| `wally` (default) | Animated wallpapers, fade/wipe transitions, per-output, daemon-aware |
+| `native` | Built-in daemon; static images, fill/fit/stretch/center/tile, per-output, restores last wallpaper |
+| `swaybg` | Simple wlroots background setter |
+| `awww` | Animated daemon backend |
+| `command` | argv array with a `{}` placeholder; no shell |
+| `shell-command` | `sh -c` with `FOTO_WALLPAPER` and `FOTO_OUTPUT` in the environment |
+
+For the native daemon at login:
+
+```kdl
+spawn-at-startup "foto" "wall-daemon"
+```
+
+and add the `namespace="foto-wall"` layer rule from `contrib/niri-binds.kdl`.
+
+## CLI
+
+```
+foto [OPTIONS]
+foto --dmenu [--index] [--prompt TEXT] [--password [CHAR]]
+foto --prompt-only TEXT
+foto wallpaper [set PATH|next|random|current] [--output NAME]
+foto doctor [--json]
+foto config path|print|init [--force|--if-missing]
+foto wall-daemon
+```
+
+Exit codes: 0 success/selection, 1 cancelled or runtime error, 2 usage or
+configuration error. In `--dmenu` mode stdout contains only the selection.
+
+## Performance
+
+Measured on niri 26.04, 1920×1080, release build:
+
+| Metric | Value |
+|---|---|
+| First frame, apps | ~32 ms |
+| First frame, wallpaper grid | ~46 ms |
+| Binary | 5.2 MB stripped |
+| Warm picker RSS | ~40 MB |
+| Tests | 58 |
+| Cold cache with 8K PNG wallpapers | 550–650 MB transient while decoding |
+
+Thumbnail decoding is bounded and large wallpapers are decoded serially. The
+native daemon keeps the decoded image in memory for instant output changes.
+
+## Troubleshooting
+
+- **“foto needs a wlr-layer-shell compositor”** — the session is not Wayland or
+  the compositor does not implement `zwlr_layer_shell_v1`.
+- **Window does not appear** — run `foto doctor`; check that `WAYLAND_DISPLAY` is
+  set inside the graphical session.
+- **No icons** — install an icon theme such as `adwaita-icon-theme` and set
+  `icon-theme` accordingly.
+- **No wallpaper applied** — check `foto doctor` for the backend; wally/swaybg
+  must be on `PATH`, or use `backend "native"`.
+- **Wrong output** — press `Alt+O` in the picker or pass `--output NAME`.
+- **Cursor looks wrong** — foto uses the system Xcursor theme (`XCURSOR_THEME`,
+  `XCURSOR_SIZE`). Install a cursor theme if the fallback is used.
+
+## Development
+
+```bash
+export CARGO_HOME=$PWD/.cargo-home   # only needed in the read-only sandbox
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+./scripts/build-release.sh          # refresh dist/foto
+./packaging/build-packages.sh       # deb, rpm and Arch packages
+```
+
+The code is split into `config`, `catalog`, `search`, `render`, `wallpaper`
+(including the native daemon) and `ui` modules. Rendering is software-only
+(tiny-skia + cosmic-text).
+
+## License
+
+foto is licensed under the **GNU General Public License v3.0 only**
+(`GPL-3.0-only`). See [LICENSE](LICENSE).
+
+## Disclaimer
+
+This is a vibe-coded project: it was built iteratively with heavy AI assistance,
+reviewed feature by feature on a live Wayland session. It is intended as a
+practical daily driver, not as audited or production-grade software. Review the
+code and back up your configuration before relying on it in critical setups.
