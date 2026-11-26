@@ -18,7 +18,7 @@ use std::time::Instant;
 use clap::Parser;
 use tracing_subscriber::fmt;
 
-use cli::{Cli, Command, ConfigAction, Options, WallpaperAction, split_dmenu_input};
+use cli::{Cli, Command, ConfigAction, Options, ThemeAction, WallpaperAction, split_dmenu_input};
 use config::{Config, Theme};
 use wallpaper::backend;
 
@@ -36,6 +36,9 @@ fn main() {
     }
 
     let path = config::config_path(cli.config.as_deref());
+    if let Some(Command::Theme { action }) = cli.command.clone() {
+        std::process::exit(theme_action(&path, action.unwrap_or(ThemeAction::List)));
+    }
     let mut config = match Config::load(&path) {
         Ok(config) => config,
         Err(err) => {
@@ -53,19 +56,21 @@ fn main() {
     };
 
     if let Some(theme_name) = &cli.theme {
-        match Theme::builtin(theme_name) {
-            Some(theme) => {
-                config.theme_name = theme_name.clone();
-                config.colors = theme.colors;
-            }
-            None => {
-                eprintln!(
-                    "foto: unknown theme '{}' (built-in: {})",
-                    theme_name,
-                    Theme::builtin_names().join(", ")
-                );
-                std::process::exit(2);
-            }
+        if let Some(theme) = Theme::builtin(theme_name) {
+            config.theme_name = theme_name.clone();
+            config.colors = theme.colors;
+        } else if let Ok(Some(colors)) = config::custom_theme_colors(&path, theme_name) {
+            config.theme_name = theme_name.clone();
+            config.colors = colors;
+        } else {
+            eprintln!(
+                "foto: unknown theme '{}' (built-in: {}; or {}/themes/{}.kdl)",
+                theme_name,
+                Theme::builtin_names().join(", "),
+                path.parent().unwrap_or(Path::new(".")).display(),
+                theme_name
+            );
+            std::process::exit(2);
         }
     }
     if let Some(namespace) = &cli.namespace {
@@ -87,6 +92,7 @@ fn main() {
             std::process::exit(doctor(&config, &path, json));
         }
         Some(Command::WallDaemon) => return,
+        Some(Command::Theme { .. }) => return,
         Some(Command::Config { action }) => {
             match action.unwrap_or(ConfigAction::Print) {
                 ConfigAction::Path => println!("{}", path.display()),
@@ -161,6 +167,123 @@ fn main() {
         Err(err) => {
             eprintln!("foto: {err}");
             std::process::exit(1);
+        }
+    }
+}
+
+fn theme_dir(config_path: &Path) -> std::path::PathBuf {
+    config_path
+        .parent()
+        .unwrap_or_else(|| Path::new("."))
+        .join("themes")
+}
+
+fn theme_action(config_path: &Path, action: ThemeAction) -> i32 {
+    match action {
+        ThemeAction::List => {
+            println!("built-in:");
+            for name in Theme::builtin_names() {
+                println!("  {name}");
+            }
+            let dir = theme_dir(config_path);
+            let mut custom: Vec<String> = std::fs::read_dir(&dir)
+                .ok()
+                .into_iter()
+                .flatten()
+                .filter_map(Result::ok)
+                .filter_map(|entry| {
+                    let path = entry.path();
+                    (path.extension().and_then(|ext| ext.to_str()) == Some("kdl"))
+                        .then(|| path.file_stem()?.to_str().map(str::to_string))
+                        .flatten()
+                })
+                .collect();
+            custom.sort();
+            if !custom.is_empty() {
+                println!("custom ({}):", dir.display());
+                for name in custom {
+                    println!("  {name}");
+                }
+            }
+            0
+        }
+        ThemeAction::Path => {
+            println!("{}", theme_dir(config_path).display());
+            0
+        }
+        ThemeAction::Show { name } => {
+            let colors = if let Some(theme) = Theme::builtin(&name) {
+                Some(theme.colors)
+            } else {
+                match config::custom_theme_colors(config_path, &name) {
+                    Ok(colors) => colors,
+                    Err(err) => {
+                        eprintln!("{err}");
+                        return 1;
+                    }
+                }
+            };
+            match colors {
+                Some(colors) => {
+                    print!("{}", colors.to_kdl());
+                    0
+                }
+                None => {
+                    eprintln!("foto: unknown theme '{name}' (try: foto theme list)");
+                    1
+                }
+            }
+        }
+        ThemeAction::New { name, base, force } => {
+            let name = name.trim();
+            if name.is_empty() || name.contains('/') || name.contains('\\') || name == "." {
+                eprintln!("foto: invalid theme name '{name}'");
+                return 1;
+            }
+            let base = base.unwrap_or_else(|| "tokyo-night".to_string());
+            if base == name {
+                eprintln!("foto: a theme cannot base itself on '{name}'");
+                return 1;
+            }
+            let colors = if let Some(theme) = Theme::builtin(&base) {
+                Some(theme.colors)
+            } else {
+                match config::custom_theme_colors(config_path, &base) {
+                    Ok(colors) => colors,
+                    Err(err) => {
+                        eprintln!("{err}");
+                        return 1;
+                    }
+                }
+            };
+            let Some(colors) = colors else {
+                eprintln!("foto: unknown base theme '{base}'");
+                return 1;
+            };
+            let dir = theme_dir(config_path);
+            if let Err(err) = std::fs::create_dir_all(&dir) {
+                eprintln!("foto: cannot create {}: {err}", dir.display());
+                return 1;
+            }
+            let theme_path = dir.join(format!("{name}.kdl"));
+            if theme_path.exists() && !force {
+                eprintln!(
+                    "foto: {} already exists (use --force to replace it)",
+                    theme_path.display()
+                );
+                return 1;
+            }
+            let body = format!(
+                "// foto theme: {name}\n// Generated by foto theme new. Edit and select it with:\n//   theme \"{name}\"\n// or run: foto --theme {name}\n\nbase \"{base}\"\n\n{}",
+                colors.to_kdl()
+            );
+            if let Err(err) = xdg::write_atomic(&theme_path, body.as_bytes()) {
+                eprintln!("foto: cannot write {}: {err}", theme_path.display());
+                return 1;
+            }
+            println!("wrote {}", theme_path.display());
+            println!("use it with: theme \"{name}\" in {}", config_path.display());
+            0
         }
     }
 }

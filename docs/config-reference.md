@@ -73,7 +73,10 @@ colors {
 ```
 
 Any color key from the colors block is accepted; unspecified keys keep the
-tokyo-night defaults.
+tokyo-night defaults. Add `base "kanagawa"` to inherit another built-in or
+custom theme. `foto theme list`, `foto theme new NAME --base THEME`,
+`foto theme show NAME` and `foto theme path` manage these files; see
+[docs/themes.md](themes.md) for the full authoring guide.
 
 ## effects
 

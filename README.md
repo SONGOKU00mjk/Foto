@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/SONGOKU00mjk/Foto/actions/workflows/ci.yml/badge.svg)](https://github.com/SONGOKU00mjk/Foto/actions/workflows/ci.yml)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.3-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.4-informational.svg)](CHANGELOG.md)
 [![Wayland](https://img.shields.io/badge/Wayland-layer--shell-7aa2f7.svg)](https://wayland.freedesktop.org/)
 
 **foto** is a fast, image-aware application launcher and wallpaper picker for
@@ -35,8 +35,9 @@ runtime footprint: no GTK, no Qt, no GPU requirement.
 - **Native daemon** — `foto wall-daemon` owns one background layer surface per
   output, supports fill/fit/stretch/center/tile, restores the last wallpaper and
   accepts per-output commands over a Unix socket.
-- **Configuration** — strict KDL schema with `path:line:column` errors, five
-  built-in themes, colors-only custom themes, every visual option configurable,
+- **Configuration** — strict KDL schema with `path:line:column` errors, ten
+  built-in themes, colors-only custom themes with inheritance, every visual
+  option configurable,
   and fully configurable multi-chord key bindings.
 - **Comfort** — clipboard paste, IME (text-input-v3), fractional scaling,
   password mode, mouse click/double-click/scroll, selection slide animation,
@@ -54,7 +55,7 @@ fuzzel is an excellent, mature, deliberately small launcher. foto is larger
 because it bundles a software renderer, image decoding, a wallpaper browser and
 a background daemon. They solve overlapping but different jobs.
 
-| Capability | foto 0.2.3 | fuzzel 1.15.0 |
+| Capability | foto 0.2.4 | fuzzel 1.15.0 |
 |---|---|---|
 | Primary purpose | Image-aware launcher **and wallpaper picker** | Application launcher |
 | XDG apps, icons, desktop actions, frecency | Yes | Yes |
@@ -68,15 +69,15 @@ a background daemon. They solve overlapping but different jobs.
 | Native wallpaper daemon | **Yes** (foto wall-daemon) | No |
 | Wallpaper backends | wally, swaybg, awww, native, command | None |
 | Configuration format | Strict KDL | INI |
-| Built-in themes | Five named themes + custom KDL | Color keys/CLI, no named theme set |
+| Built-in themes | Ten named themes + custom KDL with inheritance | Color keys/CLI, no named theme set |
 | Configurable multi-chord key bindings | Yes | Yes |
 | Fade-in/out and selection slide | Yes | No fade/slide option in --help |
 | Binary size | 5.1 MiB | 240 KiB |
-| Installed size | 5.18 MiB | 328 KiB |
+| Installed size | 5.21 MiB | 328 KiB |
 | Runtime libraries | libxkbcommon | cairo, fcft, fontconfig, libpng, pixman, wayland, resvg |
 | Direct dependency footprint | ~1.1 MiB (libxkbcommon) | ~20 MiB (resvg alone 13.2 MiB; cairo 1.8; fontconfig 1.4) |
 | First-frame benchmark | ~32 ms (foto --bench-startup) | No equivalent benchmark |
-| Maturity | 0.2.3, new project | 1.15.0, long-established |
+| Maturity | 0.2.4, new project | 1.15.0, long-established |
 | License | GPL-3.0-only | MIT |
 
 **Choose fuzzel** when the smallest possible launcher, the widest dmenu field
@@ -150,13 +151,13 @@ package), `--no-deps` (skip package-manager calls).
 
 ```bash
 # Debian / Ubuntu
-sudo apt install ./foto_0.2.3_amd64.deb
+sudo apt install ./foto_0.2.4_amd64.deb
 
 # Fedora / RHEL
-sudo dnf install ./foto-0.2.3-1.x86_64.rpm
+sudo dnf install ./foto-0.2.4-1.x86_64.rpm
 
 # Arch Linux
-sudo pacman -U foto-0.2.3-1-x86_64.pkg.tar.zst
+sudo pacman -U foto-0.2.4-1-x86_64.pkg.tar.zst
 ```
 
 All packages install the binary, desktop entry, icon, man page, example config
@@ -229,6 +230,26 @@ wallpaper {
 }
 ```
 
+### Themes
+
+Ten built-in palettes are available, and custom themes can extend a built-in
+or another custom theme:
+
+```bash
+foto theme list
+foto theme new ocean --base kanagawa
+foto --theme ocean
+foto theme show ocean
+```
+
+Theme files live in `~/.config/foto/themes/<name>.kdl`. The full authoring
+guide, color-key table, alpha rules and sharing instructions are in
+[docs/themes.md](docs/themes.md).
+
+| Kanagawa | Rose Pine |
+|---|---|
+| ![Kanagawa](docs/screenshots/theme-kanagawa.png) | ![Rose Pine](docs/screenshots/theme-rose-pine.png) |
+
 Useful commands:
 
 ```bash
@@ -281,6 +302,8 @@ foto --prompt-only TEXT
 foto wallpaper [set PATH|next|random|current] [--output NAME]
 foto doctor [--json]
 foto config path|print|init [--force|--if-missing]
+foto theme list|path|show NAME
+foto theme new NAME [--base THEME] [--force]
 foto wall-daemon
 ```
 
@@ -311,7 +334,7 @@ Measured on niri 26.04, 1920×1080, release build:
 | First frame, wallpaper grid | ~46 ms |
 | Binary | 5.1 MB stripped |
 | Warm picker RSS | ~40 MB |
-| Tests | 63 |
+| Tests | 65 |
 | Cold cache with 8K PNG wallpapers | 550–650 MB transient while decoding |
 
 Thumbnail decoding is bounded and large wallpapers are decoded serially. The

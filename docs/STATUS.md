@@ -59,7 +59,7 @@
 - `doctor` (text and JSON), `--check-config`, `config path|print|init`,
   `wallpaper set|next|random|current`.
 
-Tests: 56 unit + 7 CLI integration (63 total), all passing; release build
+Tests: 57 unit + 8 CLI integration (65 total), all passing; release build
 locked, formatted and clippy-clean (`-D warnings`).
 
 GitHub readiness: CI (`.github/workflows/ci.yml`), tagged release workflow,
@@ -92,7 +92,7 @@ fontconfig after the first launch):
 `dist/foto` is a prebuilt x86_64 release binary used by `contrib/install.sh`
 by default. `./contrib/install.sh --build` compiles from source instead.
 `scripts/build-release.sh` refreshes the staged binary and its SHA-256.
-The PKGBUILD source URL points at the v0.2.3 tag; a man page is included in the packages.
+The PKGBUILD source URL points at the v0.2.4 tag; a man page is included in the packages.
 
 ## Environment notes
 

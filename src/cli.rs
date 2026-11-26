@@ -146,6 +146,11 @@ pub enum Command {
         #[command(subcommand)]
         action: Option<ConfigAction>,
     },
+    /// List, create or inspect color themes.
+    Theme {
+        #[command(subcommand)]
+        action: Option<ThemeAction>,
+    },
     /// Internal: run the native wallpaper background daemon.
     #[command(hide = true)]
     WallDaemon,
@@ -159,6 +164,26 @@ pub enum Command {
         /// Output name for the apply operation.
         #[arg(long, value_name = "NAME")]
         output: Option<String>,
+    },
+}
+
+#[derive(Debug, Clone, Subcommand)]
+pub enum ThemeAction {
+    /// List built-in and custom themes.
+    List,
+    /// Print the directory used for custom themes.
+    Path,
+    /// Print the resolved colors of a theme.
+    Show { name: String },
+    /// Create a commented theme scaffold.
+    New {
+        name: String,
+        /// Base palette to extend (default tokyo-night).
+        #[arg(long)]
+        base: Option<String>,
+        /// Replace an existing theme file.
+        #[arg(long)]
+        force: bool,
     },
 }
 

@@ -1,4 +1,4 @@
-.TH FOTO 1 "2026-11-26" "foto 0.2.3" "User Commands"
+.TH FOTO 1 "2026-11-26" "foto 0.2.4" "User Commands"
 .SH NAME
 foto \- fast, image-aware Wayland launcher and wallpaper picker
 .SH SYNOPSIS
@@ -108,6 +108,12 @@ daemon socket and write access to state/cache directories.
 Print the config path, print the effective configuration as KDL, or write the
 complete commented template. \fBinit\fR accepts \fB\-\-force\fR and
 \fB\-\-if-missing\fR.
+.TP
+.B theme list|path|show|new
+List built-in and custom themes, print the theme directory, show resolved
+colors, or scaffold a new theme. \fBnew\fR accepts \fB\-\-base THEME\fR and
+\fB\-\-force\fR. Theme files live in \fI~/.config/foto/themes/NAME.kdl\fR and
+may use a \fBbase\fR palette plus a \fBcolors { }\fR override block.
 .TP
 .B wallpaper
 Open the wallpaper grid. Subcommands:

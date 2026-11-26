@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.4
+
+### Added
+
+- `foto theme list|path|show NAME` and `foto theme new NAME --base THEME`.
+- Theme inheritance: a custom theme can use `base "kanagawa"` and override only
+  the colors it needs.
+- Five new built-in palettes: kanagawa, rose-pine, everforest, solarized-dark and
+  one-dark (ten total).
+- `docs/themes.md`: authoring guide, color-key table, alpha rules, testing and
+  contribution instructions.
+- `--theme NAME` now accepts custom themes, not only built-ins.
+
+### Changed
+
+- Version 0.2.4.
+
 ## 0.2.3
 
 ### Added

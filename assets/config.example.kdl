@@ -8,9 +8,12 @@ config-version 1
 // Font families are tried in order; the first one is preferred, the rest are
 // fallbacks for missing glyphs (Nerd Font icons live in the extra families).
 font "ComicShannsMono Nerd Font Mono" "JetBrainsMono Nerd Font" size=15
-// Built-in palettes: tokyo-night, catppuccin-mocha, gruvbox-dark, nord, dracula.
-// A name that is not built in is loaded from ~/.config/foto/themes/<name>.kdl
-// (a colors-only KDL file). The colors block below overrides the theme.
+// Built-in palettes: tokyo-night, catppuccin-mocha, gruvbox-dark, nord, dracula,
+// kanagawa, rose-pine, everforest, solarized-dark, one-dark.
+// A name that is not built in is loaded from ~/.config/foto/themes/<name>.kdl.
+// Custom themes may use base "tokyo-night" to inherit a palette; create one
+// with: foto theme new my-theme --base kanagawa
+// The colors block below overrides the theme.
 theme "tokyo-night"
 // Command used for desktop entries with Terminal=true.
 terminal "kitty -e"

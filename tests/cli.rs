@@ -70,6 +70,58 @@ fn dmenu_with_no_stdin_exits_one() {
 }
 
 #[test]
+fn theme_commands_create_and_show_custom_themes() {
+    let dir = std::env::temp_dir().join(format!("foto-theme-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let config = dir.join("config.kdl");
+
+    let list = foto()
+        .args(["--config", config.to_str().unwrap(), "theme", "list"])
+        .output()
+        .unwrap();
+    assert!(list.status.success());
+    let stdout = String::from_utf8_lossy(&list.stdout);
+    assert!(stdout.contains("kanagawa"), "{stdout}");
+
+    let new = foto()
+        .args([
+            "--config",
+            config.to_str().unwrap(),
+            "theme",
+            "new",
+            "ocean",
+            "--base",
+            "nord",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        new.status.success(),
+        "{}",
+        String::from_utf8_lossy(&new.stderr)
+    );
+    let theme_path = dir.join("themes/ocean.kdl");
+    let theme = std::fs::read_to_string(&theme_path).unwrap();
+    assert!(theme.contains("base \"nord\""), "{theme}");
+
+    let show = foto()
+        .args([
+            "--config",
+            config.to_str().unwrap(),
+            "theme",
+            "show",
+            "ocean",
+        ])
+        .output()
+        .unwrap();
+    assert!(show.status.success());
+    assert!(String::from_utf8_lossy(&show.stdout).contains("colors {"));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn config_init_writes_the_full_template_and_refuses_to_overwrite() {
     let dir = std::env::temp_dir().join(format!("foto-init-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

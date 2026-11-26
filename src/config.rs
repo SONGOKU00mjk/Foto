@@ -57,6 +57,10 @@ pub enum Transition {
 pub struct Color(pub u8, pub u8, pub u8, pub u8);
 
 impl Color {
+    pub fn hex(self) -> String {
+        format!("{:02x}{:02x}{:02x}{:02x}", self.0, self.1, self.2, self.3)
+    }
+
     pub fn parse(text: &str) -> Result<Self, String> {
         let s = text.trim().trim_start_matches('#');
         let hex = |range: std::ops::Range<usize>| -> Result<u8, String> {
@@ -102,6 +106,34 @@ pub struct Colors {
 impl Default for Colors {
     fn default() -> Self {
         Theme::tokyo_night().colors
+    }
+}
+
+impl Colors {
+    pub fn to_kdl(&self) -> String {
+        let entries = [
+            ("background", self.background),
+            ("text", self.text),
+            ("prompt", self.prompt),
+            ("input", self.input),
+            ("placeholder", self.placeholder),
+            ("match", self.matched),
+            ("selection", self.selection),
+            ("selection-text", self.selection_text),
+            ("selection-match", self.selection_match),
+            ("border", self.border),
+            ("counter", self.counter),
+            ("message", self.message),
+            ("background-2", self.background_2),
+            ("accent", self.accent),
+            ("icon-tile", self.icon_tile),
+        ];
+        let mut out = String::from("colors {\n");
+        for (name, color) in entries {
+            out.push_str(&format!("    {name} \"{}\"\n", color.hex()));
+        }
+        out.push_str("}\n");
+        out
     }
 }
 
@@ -631,7 +663,7 @@ impl Config {
 
         match Theme::builtin(&config.theme_name) {
             Some(theme) => config.colors = theme.colors,
-            None => match custom_theme(path, &config.theme_name)? {
+            None => match custom_theme_colors(path, &config.theme_name)? {
                 Some(colors) => config.colors = colors,
                 None => {
                     return Err(ConfigError::new(
@@ -672,7 +704,21 @@ pub enum Mode {
 }
 
 /// Load a colors-only theme from <config-dir>/themes/<name>.kdl.
-fn custom_theme(config_path: &Path, name: &str) -> Result<Option<Colors>, ConfigError> {
+pub fn custom_theme_colors(config_path: &Path, name: &str) -> Result<Option<Colors>, ConfigError> {
+    custom_theme_inner(config_path, name, 0)
+}
+
+fn custom_theme_inner(
+    config_path: &Path,
+    name: &str,
+    depth: usize,
+) -> Result<Option<Colors>, ConfigError> {
+    if depth > 8 {
+        return Err(ConfigError::new(
+            config_path,
+            "theme inheritance is too deep (cycle?)",
+        ));
+    }
     if name.is_empty() || name.contains('/') || name.contains('\\') {
         return Ok(None);
     }
@@ -688,13 +734,50 @@ fn custom_theme(config_path: &Path, name: &str) -> Result<Option<Colors>, Config
         .map_err(|err| ConfigError::new(&theme_path, format!("cannot read theme: {err}")))?;
     let doc = KdlDocument::parse(&source)
         .map_err(|err| ConfigError::new(&theme_path, format!("invalid theme KDL: {err}")))?;
-    let Some(node) = doc.get("colors") else {
-        return Err(ConfigError::new(
-            &theme_path,
-            "theme files need a colors { ... } block",
-        ));
+    for node in doc.nodes() {
+        let key = node.name().value();
+        if key != "base" && key != "colors" {
+            return Err(ConfigError::at(
+                &theme_path,
+                &source,
+                node.span(),
+                format!("unknown theme key '{key}' (expected base or colors)"),
+            ));
+        }
+    }
+
+    let base = doc
+        .get("base")
+        .and_then(|node| node.entries().first())
+        .and_then(|entry| entry.value().as_string());
+    let mut colors = match base {
+        Some(base) => match Theme::builtin(base) {
+            Some(theme) => theme.colors,
+            None => match custom_theme_inner(config_path, base, depth + 1)? {
+                Some(colors) => colors,
+                None => {
+                    return Err(ConfigError::new(
+                        &theme_path,
+                        format!("unknown base theme '{base}'"),
+                    ));
+                }
+            },
+        },
+        None => Colors::default(),
     };
-    parse_colors(&theme_path, &source, node, Colors::default()).map(Some)
+    match doc.get("colors") {
+        Some(node) => {
+            colors = parse_colors(&theme_path, &source, node, colors)?;
+        }
+        None if base.is_none() => {
+            return Err(ConfigError::new(
+                &theme_path,
+                "theme files need a colors { ... } block or a base theme",
+            ));
+        }
+        None => {}
+    }
+    Ok(Some(colors))
 }
 
 fn parse_window(path: &Path, source: &str, node: &KdlNode) -> Result<WindowConfig, ConfigError> {
@@ -1860,6 +1943,25 @@ mod tests {
         for name in Theme::builtin_names() {
             assert!(Theme::builtin(name).is_some(), "{name}");
         }
+    }
+
+    #[test]
+    fn custom_theme_can_extend_a_builtin() {
+        let dir = tempfile::tempdir().unwrap();
+        let themes = dir.path().join("themes");
+        std::fs::create_dir_all(&themes).unwrap();
+        std::fs::write(
+            themes.join("child.kdl"),
+            "base \"nord\"\ncolors {\n  background \"001122ff\"\n}\n",
+        )
+        .unwrap();
+        let config_path = dir.path().join("config.kdl");
+        let config = Config::parse(&config_path, "theme \"child\"\n").unwrap();
+        assert_eq!(config.colors.background, Color(0, 0x11, 0x22, 0xff));
+        assert_eq!(
+            config.colors.text,
+            Theme::builtin("nord").unwrap().colors.text
+        );
     }
 
     #[test]
