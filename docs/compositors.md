@@ -72,25 +72,30 @@ of the native daemon.
 
 ## Hyprland
 
-A ready-to-copy file is [`contrib/hyprland.conf`](../contrib/hyprland.conf).
+Hyprland's current configuration API is Lua. A ready-to-copy file is
+[`contrib/hyprland.lua`](../contrib/hyprland.lua).
 
-`~/.config/hypr/hyprland.conf`:
+`~/.config/hypr/hyprland.lua`:
 
-```ini
-exec-once = foto wall-daemon          // only for the native backend
+```lua
+hl.on("hyprland.start", function()
+    hl.exec_cmd("foto wall-daemon")   -- only for the native backend
+end)
 
-bind = SUPER, D, exec, foto
-bind = SUPER SHIFT, W, exec, foto wallpaper
-bind = SUPER CONTROL, W, exec, foto wallpaper next
+hl.bind("SUPER + D", hl.dsp.exec_cmd("foto"))
+hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("foto wallpaper"))
+hl.bind("SUPER + CTRL + W", hl.dsp.exec_cmd("foto wallpaper next"))
 
-layerrule = blur, foto
-layerrule = ignorezero, foto
-layerrule = blur, foto-wall
-layerrule = ignorezero, foto-wall
+hl.layer_rule({
+    name = "foto-blur",
+    match = { namespace = "^foto$" },
+    blur = true,
+})
 ```
 
-Hyprland uses `layerrule` rather than niri's `layer-rule` block. The
-`foto-wall` rules are only needed for the native wallpaper daemon.
+Hyprland uses `hl.layer_rule` for layer-shell effects. The `foto-wall` layer
+rule is only needed for the native wallpaper daemon; set `blur = false` for it
+or omit it.
 
 ## river
 

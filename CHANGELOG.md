@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.5
+
+### Fixed
+
+- Hyprland configuration is Lua, not hyprlang. Replaced
+  `contrib/hyprland.conf` with `contrib/hyprland.lua` using `hl.on`,
+  `hl.bind`, `hl.exec_cmd` and `hl.layer_rule`; updated the compositor guide.
+- `--theme NAME` now reports parse errors in a custom theme file instead of
+  falling through to "unknown theme".
+
+### Changed
+
+- Version 0.2.5.
+
 ## 0.2.4
 
 ### Added

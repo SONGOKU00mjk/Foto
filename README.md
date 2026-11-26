@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/SONGOKU00mjk/Foto/actions/workflows/ci.yml/badge.svg)](https://github.com/SONGOKU00mjk/Foto/actions/workflows/ci.yml)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.4-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.5-informational.svg)](CHANGELOG.md)
 [![Wayland](https://img.shields.io/badge/Wayland-layer--shell-7aa2f7.svg)](https://wayland.freedesktop.org/)
 
 **foto** is a fast, image-aware application launcher and wallpaper picker for
@@ -55,7 +55,7 @@ fuzzel is an excellent, mature, deliberately small launcher. foto is larger
 because it bundles a software renderer, image decoding, a wallpaper browser and
 a background daemon. They solve overlapping but different jobs.
 
-| Capability | foto 0.2.4 | fuzzel 1.15.0 |
+| Capability | foto 0.2.5 | fuzzel 1.15.0 |
 |---|---|---|
 | Primary purpose | Image-aware launcher **and wallpaper picker** | Application launcher |
 | XDG apps, icons, desktop actions, frecency | Yes | Yes |
@@ -77,7 +77,7 @@ a background daemon. They solve overlapping but different jobs.
 | Runtime libraries | libxkbcommon | cairo, fcft, fontconfig, libpng, pixman, wayland, resvg |
 | Direct dependency footprint | ~1.1 MiB (libxkbcommon) | ~20 MiB (resvg alone 13.2 MiB; cairo 1.8; fontconfig 1.4) |
 | First-frame benchmark | ~32 ms (foto --bench-startup) | No equivalent benchmark |
-| Maturity | 0.2.4, new project | 1.15.0, long-established |
+| Maturity | 0.2.5, new project | 1.15.0, long-established |
 | License | GPL-3.0-only | MIT |
 
 **Choose fuzzel** when the smallest possible launcher, the widest dmenu field
@@ -151,13 +151,13 @@ package), `--no-deps` (skip package-manager calls).
 
 ```bash
 # Debian / Ubuntu
-sudo apt install ./foto_0.2.4_amd64.deb
+sudo apt install ./foto_0.2.5_amd64.deb
 
 # Fedora / RHEL
-sudo dnf install ./foto-0.2.4-1.x86_64.rpm
+sudo dnf install ./foto-0.2.5-1.x86_64.rpm
 
 # Arch Linux
-sudo pacman -U foto-0.2.4-1-x86_64.pkg.tar.zst
+sudo pacman -U foto-0.2.5-1-x86_64.pkg.tar.zst
 ```
 
 All packages install the binary, desktop entry, icon, man page, example config
@@ -198,7 +198,7 @@ Other compositors (sway, Hyprland, MangoWC, river, labwc, Wayfire) and their
 autostart, key-binding and blur rules are covered in
 [docs/compositors.md](docs/compositors.md), with ready-to-copy files in
 [`contrib/sway.conf`](contrib/sway.conf),
-[`contrib/hyprland.conf`](contrib/hyprland.conf) and
+[`contrib/hyprland.lua`](contrib/hyprland.lua) and
 [`contrib/mango.conf`](contrib/mango.conf).
 
 ## Configuration

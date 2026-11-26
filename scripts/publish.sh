@@ -25,6 +25,6 @@ git add -A
 if git diff --cached --quiet; then
     echo "nothing to commit"
 else
-    git commit -m "${1:-foto: release 0.2.4}"
+    git commit -m "${1:-foto: release 0.2.5}"
 fi
 git push -u origin main --follow-tags

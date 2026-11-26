@@ -59,18 +59,27 @@ fn main() {
         if let Some(theme) = Theme::builtin(theme_name) {
             config.theme_name = theme_name.clone();
             config.colors = theme.colors;
-        } else if let Ok(Some(colors)) = config::custom_theme_colors(&path, theme_name) {
-            config.theme_name = theme_name.clone();
-            config.colors = colors;
         } else {
-            eprintln!(
-                "foto: unknown theme '{}' (built-in: {}; or {}/themes/{}.kdl)",
-                theme_name,
-                Theme::builtin_names().join(", "),
-                path.parent().unwrap_or(Path::new(".")).display(),
-                theme_name
-            );
-            std::process::exit(2);
+            match config::custom_theme_colors(&path, theme_name) {
+                Ok(Some(colors)) => {
+                    config.theme_name = theme_name.clone();
+                    config.colors = colors;
+                }
+                Ok(None) => {
+                    eprintln!(
+                        "foto: unknown theme '{}' (built-in: {}; or {}/themes/{}.kdl)",
+                        theme_name,
+                        Theme::builtin_names().join(", "),
+                        path.parent().unwrap_or(Path::new(".")).display(),
+                        theme_name
+                    );
+                    std::process::exit(2);
+                }
+                Err(err) => {
+                    eprintln!("{err}");
+                    std::process::exit(1);
+                }
+            }
         }
     }
     if let Some(namespace) = &cli.namespace {
