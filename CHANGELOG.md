@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.2
+
+### Added
+
+- dmenu field support: `--dmenu0` (NUL input), `--with-nth`, `--accept-nth`,
+  `--match-nth`, `--nth-delimiter` and `--only-match`.
+- fuzzel-style custom dmenu entries; `--only-match` disables them.
+- Multi-compositor tutorial for niri, sway, Hyprland, river, labwc and Wayfire.
+- Screenshots for the launcher, wallpaper picker and dmenu mode.
+- A fuzzel comparison and a dependency-footprint explanation in the README.
+
+### Changed
+
+- Thumbnail cache keys use a small FNV-1a hash instead of blake3, removing a
+  dependency and trimming the release binary.
+- Removed the unused tracing `env-filter` feature.
+- Version 0.2.2.
+
 ## 0.2.1
 
 ### Fixed

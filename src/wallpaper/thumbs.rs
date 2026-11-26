@@ -154,8 +154,12 @@ fn cache_file(job: &Request) -> Option<PathBuf> {
         modified,
         job.size
     );
-    let key = blake3::hash(key_material.as_bytes()).to_hex().to_string();
-    Some(cache.join(format!("{key}.png")))
+    let mut key = 0xcbf2_9ce4_8422_2325u64;
+    for byte in key_material.as_bytes() {
+        key ^= u64::from(*byte);
+        key = key.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    Some(cache.join(format!("{key:016x}.png")))
 }
 
 fn estimate_bytes(path: &Path) -> usize {

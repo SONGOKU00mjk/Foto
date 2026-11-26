@@ -18,7 +18,7 @@ use std::time::Instant;
 use clap::Parser;
 use tracing_subscriber::fmt;
 
-use cli::{Cli, Command, ConfigAction, Options, WallpaperAction};
+use cli::{Cli, Command, ConfigAction, Options, WallpaperAction, split_dmenu_input};
 use config::{Config, Theme};
 use wallpaper::backend;
 
@@ -128,9 +128,20 @@ fn main() {
         eprintln!("foto: --dmenu and --prompt-only cannot be combined");
         std::process::exit(2);
     }
+    if !options.dmenu
+        && (options.with_nth.is_some()
+            || options.accept_nth.is_some()
+            || options.match_nth.is_some()
+            || options.only_match)
+    {
+        eprintln!(
+            "foto: --with-nth/--accept-nth/--match-nth/--only-match need --dmenu or --dmenu0"
+        );
+        std::process::exit(2);
+    }
 
     let items = if options.dmenu {
-        match read_stdin_lines() {
+        match read_stdin_lines(options.dmenu0) {
             Ok(lines) if lines.is_empty() => {
                 // fuzzel exits 1 when dmenu receives no entries.
                 std::process::exit(1);
@@ -213,14 +224,10 @@ fn init_logging(level: &str) {
         .try_init();
 }
 
-fn read_stdin_lines() -> std::io::Result<Vec<String>> {
+fn read_stdin_lines(nul: bool) -> std::io::Result<Vec<String>> {
     let mut input = String::new();
     std::io::stdin().read_to_string(&mut input)?;
-    Ok(input
-        .lines()
-        .map(|line| line.trim_end_matches('\r').to_string())
-        .filter(|line| !line.is_empty())
-        .collect())
+    Ok(split_dmenu_input(&input, nul))
 }
 
 fn wallpaper_action(config: &Config, action: &WallpaperAction, output: Option<&str>) -> i32 {

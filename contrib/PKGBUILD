@@ -1,6 +1,6 @@
 # Maintainer: foto contributors
 pkgname=foto
-pkgver=0.2.1
+pkgver=0.2.2
 pkgrel=1
 pkgdesc="A fast, image-aware Wayland launcher with KDL configuration"
 arch=('x86_64')

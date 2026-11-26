@@ -42,7 +42,7 @@ if [ "$(uname -m)" != "x86_64" ]; then
 fi
 
 version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
-version="${version:-0.2.1}"
+version="${version:-0.2.2}"
 
 family="unknown"
 if [ -r /etc/os-release ]; then

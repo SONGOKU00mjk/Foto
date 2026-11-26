@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/SONGOKU00mjk/Foto/actions/workflows/ci.yml/badge.svg)](https://github.com/SONGOKU00mjk/Foto/actions/workflows/ci.yml)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.1-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.2-informational.svg)](CHANGELOG.md)
 [![Wayland](https://img.shields.io/badge/Wayland-layer--shell-7aa2f7.svg)](https://wayland.freedesktop.org/)
 
 **foto** is a fast, image-aware application launcher and wallpaper picker for
@@ -11,7 +11,13 @@ river). It replaces fuzzel-style launchers while adding a visual wallpaper
 browser, a native background daemon, KDL configuration and a deliberately small
 runtime footprint: no GTK, no Qt, no GPU requirement.
 
-![foto launcher](docs/screenshot.png)
+<p align="center"><img src="docs/screenshots/apps.png" alt="foto application launcher" width="640"></p>
+
+## Screenshots
+
+| Launcher | Wallpapers | dmenu |
+|---|---|---|
+| ![Launcher](docs/screenshots/apps.png) | ![Wallpaper picker](docs/screenshots/wallpapers.png) | ![dmenu](docs/screenshots/dmenu.png) |
 
 ## Highlights
 
@@ -19,7 +25,9 @@ runtime footprint: no GTK, no Qt, no GPU requirement.
   highlight ranges, smart case, per-field weights, frecency history, desktop
   actions, xdg-activation tokens and terminal entries.
 - **dmenu** — `foto --dmenu` reads stdin and writes only the selection; supports
-  `--index`, `--prompt-only`, `--password`, `--search` and `--select-index`.
+  `--dmenu0`, `--with-nth`, `--accept-nth`, `--match-nth`, `--nth-delimiter`,
+  `--only-match`, `--index`, `--prompt-only`, `--password`, `--search` and
+  `--select-index`.
 - **Wallpapers** — recursive catalog, progressive thumbnails, large preview with
   resolution/format/size/folder, current-wallpaper marker, per-output targeting.
 - **Backends** — wally (animated wallpapers, default), swaybg, awww, the native
@@ -33,7 +41,7 @@ runtime footprint: no GTK, no Qt, no GPU requirement.
 - **Comfort** — clipboard paste, IME (text-input-v3), fractional scaling,
   password mode, mouse click/double-click/scroll, selection slide animation,
   fade-in/out, auto-height and content-sized windows.
-- **Small and quick** — ~5.2 MB stripped binary, ~32 ms to first frame, ~40 MB
+- **Small and quick** — ~5.1 MB stripped binary, ~32 ms to first frame, ~40 MB
   warm picker RSS, no GTK/Qt/Pango/Cairo.
 
 ## foto vs fuzzel
@@ -46,12 +54,12 @@ fuzzel is an excellent, mature, deliberately small launcher. foto is larger
 because it bundles a software renderer, image decoding, a wallpaper browser and
 a background daemon. They solve overlapping but different jobs.
 
-| Capability | foto 0.2.1 | fuzzel 1.15.0 |
+| Capability | foto 0.2.2 | fuzzel 1.15.0 |
 |---|---|---|
 | Primary purpose | Image-aware launcher **and wallpaper picker** | Application launcher |
 | XDG apps, icons, desktop actions, frecency | Yes | Yes |
 | dmenu mode | Yes | Yes |
-| Advanced dmenu fields | No | Yes (dmenu0, with-nth, accept-nth, only-match) |
+| Advanced dmenu fields | Yes (dmenu0, with-nth, accept-nth, match-nth, nth-delimiter, only-match) | Yes (plus no-run-if-empty, hide-before-typing) |
 | Clipboard paste | Yes | Yes |
 | IME (text-input-v3) | Yes | Yes |
 | Fractional scaling | Yes | Yes |
@@ -63,11 +71,12 @@ a background daemon. They solve overlapping but different jobs.
 | Built-in themes | Five named themes + custom KDL | Color keys/CLI, no named theme set |
 | Configurable multi-chord key bindings | Yes | Yes |
 | Fade-in/out and selection slide | Yes | No fade/slide option in --help |
-| Binary size | 5.2 MiB | 240 KiB |
-| Installed size | 5.23 MiB | 328 KiB |
+| Binary size | 5.1 MiB | 240 KiB |
+| Installed size | 5.18 MiB | 328 KiB |
 | Runtime libraries | libxkbcommon | cairo, fcft, fontconfig, libpng, pixman, wayland, resvg |
+| Direct dependency footprint | ~1.1 MiB (libxkbcommon) | ~20 MiB (resvg alone 13.2 MiB; cairo 1.8; fontconfig 1.4) |
 | First-frame benchmark | ~32 ms (foto --bench-startup) | No equivalent benchmark |
-| Maturity | 0.2.1, new project | 1.15.0, long-established |
+| Maturity | 0.2.2, new project | 1.15.0, long-established |
 | License | GPL-3.0-only | MIT |
 
 **Choose fuzzel** when the smallest possible launcher, the widest dmenu field
@@ -80,6 +89,14 @@ foto does not claim to be faster than fuzzel in absolute terms: its binary is
 roughly 16× larger when installed and it decodes images. The 32 ms figure is
 foto's own first-frame measurement; fuzzel does not expose an equivalent
 benchmark, so no direct startup comparison is made here.
+
+**Why isn't foto 240 KiB?** fuzzel is a thin UI over shared system libraries:
+resvg alone occupies 13.2 MiB on this machine, and cairo, fontconfig, fcft,
+pixman and wayland are additional packages. foto embeds its renderer, text
+shaper, image decoders and SVG rasterizer in the binary, so the 5.1 MiB file is
+larger but the runtime dependency set is much smaller (libxkbcommon only).
+Binary size and total footprint point in opposite directions; foto optimizes
+the latter while keeping the image and wallpaper features.
 
 ## Requirements
 
@@ -119,13 +136,13 @@ package), `--no-deps` (skip package-manager calls).
 
 ```bash
 # Debian / Ubuntu
-sudo apt install ./foto_0.2.1_amd64.deb
+sudo apt install ./foto_0.2.2_amd64.deb
 
 # Fedora / RHEL
-sudo dnf install ./foto-0.2.1-1.x86_64.rpm
+sudo dnf install ./foto-0.2.2-1.x86_64.rpm
 
 # Arch Linux
-sudo pacman -U foto-0.2.1-1-x86_64.pkg.tar.zst
+sudo pacman -U foto-0.2.2-1-x86_64.pkg.tar.zst
 ```
 
 All packages install the binary, desktop entry, icon, man page, example config
@@ -161,6 +178,10 @@ binds {
 
 Run `foto doctor` to confirm Wayland, layer-shell, catalogs, the backend and the
 state/cache directories.
+
+Other compositors (sway, Hyprland, river, labwc, Wayfire) and their autostart,
+key-binding and blur rules are covered in
+[docs/compositors.md](docs/compositors.md).
 
 ## Configuration
 
@@ -237,6 +258,8 @@ and add the `namespace="foto-wall"` layer rule from `contrib/niri-binds.kdl`.
 ```
 foto [OPTIONS]
 foto --dmenu [--index] [--prompt TEXT] [--password [CHAR]]
+foto --dmenu0 [--with-nth N] [--accept-nth N] [--match-nth N]
+              [--nth-delimiter CHAR] [--only-match]
 foto --prompt-only TEXT
 foto wallpaper [set PATH|next|random|current] [--output NAME]
 foto doctor [--json]
@@ -247,6 +270,20 @@ foto wall-daemon
 Exit codes: 0 success/selection, 1 cancelled or runtime error, 2 usage or
 configuration error. In `--dmenu` mode stdout contains only the selection.
 
+### Dmenu fields
+
+`--dmenu0` splits NUL-separated input. `--with-nth`, `--accept-nth` and
+`--match-nth` select 1-based fields for display, output and matching;
+`--nth-delimiter` changes the tab separator. For example:
+
+```bash
+printf 'firefox\tFirefox\tbrowser\n' | foto --dmenu0 --with-nth 2 --match-nth 2 --accept-nth 1
+```
+
+`--only-match` rejects custom text; without it, Enter on an unmatched query
+returns that query like fuzzel's dmenu. `--index` prints the original input
+index instead of the accepted field.
+
 ## Performance
 
 Measured on niri 26.04, 1920×1080, release build:
@@ -255,9 +292,9 @@ Measured on niri 26.04, 1920×1080, release build:
 |---|---|
 | First frame, apps | ~32 ms |
 | First frame, wallpaper grid | ~46 ms |
-| Binary | 5.2 MB stripped |
+| Binary | 5.1 MB stripped |
 | Warm picker RSS | ~40 MB |
-| Tests | 58 |
+| Tests | 63 |
 | Cold cache with 8K PNG wallpapers | 550–650 MB transient while decoding |
 
 Thumbnail decoding is bounded and large wallpapers are decoded serially. The

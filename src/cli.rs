@@ -21,9 +21,33 @@ pub struct Cli {
     #[arg(long)]
     pub dmenu: bool,
 
+    /// Like --dmenu but input is NUL separated instead of newline separated.
+    #[arg(long = "dmenu0", conflicts_with = "dmenu")]
+    pub dmenu0: bool,
+
     /// With --dmenu, print the zero-based index instead of the line.
     #[arg(long)]
     pub index: bool,
+
+    /// Dmenu: display this 1-based field instead of the whole line.
+    #[arg(long = "with-nth", value_name = "N", value_parser = parse_nth)]
+    pub with_nth: Option<usize>,
+
+    /// Dmenu: print this 1-based field instead of the whole line.
+    #[arg(long = "accept-nth", value_name = "N", value_parser = parse_nth)]
+    pub accept_nth: Option<usize>,
+
+    /// Dmenu: match against this 1-based field instead of the whole line.
+    #[arg(long = "match-nth", value_name = "N", value_parser = parse_nth)]
+    pub match_nth: Option<usize>,
+
+    /// Dmenu: field delimiter for --with-nth/--accept-nth/--match-nth.
+    #[arg(long = "nth-delimiter", value_name = "CHAR", default_value = "\t", value_parser = parse_delimiter)]
+    pub nth_delimiter: char,
+
+    /// Dmenu: only accept one of the input lines; do not return custom text.
+    #[arg(long = "only-match")]
+    pub only_match: bool,
 
     /// Prompt string (default "> ").
     #[arg(long, value_name = "TEXT")]
@@ -170,7 +194,13 @@ pub enum WallpaperAction {
 #[derive(Debug, Clone)]
 pub struct Options {
     pub dmenu: bool,
+    pub dmenu0: bool,
     pub index: bool,
+    pub with_nth: Option<usize>,
+    pub accept_nth: Option<usize>,
+    pub match_nth: Option<usize>,
+    pub nth_delimiter: char,
+    pub only_match: bool,
     pub prompt: Option<String>,
     pub prompt_only: Option<String>,
     pub placeholder: Option<String>,
@@ -192,8 +222,14 @@ pub struct Options {
 impl From<&Cli> for Options {
     fn from(cli: &Cli) -> Self {
         Self {
-            dmenu: cli.dmenu,
+            dmenu: cli.dmenu || cli.dmenu0,
+            dmenu0: cli.dmenu0,
             index: cli.index,
+            with_nth: cli.with_nth,
+            accept_nth: cli.accept_nth,
+            match_nth: cli.match_nth,
+            nth_delimiter: cli.nth_delimiter,
+            only_match: cli.only_match,
             prompt: cli.prompt.clone(),
             prompt_only: cli.prompt_only.clone(),
             placeholder: cli.placeholder.clone(),
@@ -211,5 +247,146 @@ impl From<&Cli> for Options {
             bench_startup: cli.bench_startup,
             wallpaper: false,
         }
+    }
+}
+
+fn parse_nth(value: &str) -> Result<usize, String> {
+    let nth: usize = value
+        .parse()
+        .map_err(|_| format!("'{value}' is not a positive integer"))?;
+    if nth == 0 {
+        return Err("field numbers are 1-based".to_string());
+    }
+    Ok(nth)
+}
+
+fn parse_delimiter(value: &str) -> Result<char, String> {
+    let value = match value {
+        "\\t" => "\t",
+        "\\0" => "\0",
+        other => other,
+    };
+    let mut chars = value.chars();
+    match (chars.next(), chars.next()) {
+        (Some(delimiter), None) => Ok(delimiter),
+        _ => Err("the delimiter must be exactly one character".to_string()),
+    }
+}
+
+pub fn nth_field(line: &str, nth: Option<usize>, delimiter: char) -> &str {
+    nth.and_then(|nth| line.split(delimiter).nth(nth.saturating_sub(1)))
+        .unwrap_or(line)
+}
+
+pub fn dmenu_output(
+    options: &Options,
+    line: Option<&str>,
+    index: usize,
+    query: &str,
+) -> Option<String> {
+    match line {
+        Some(_line) if options.index => Some(index.to_string()),
+        Some(line) => Some(options.dmenu_accept(line).to_string()),
+        None if !options.only_match && !query.is_empty() => Some(query.to_string()),
+        None => None,
+    }
+}
+
+pub fn split_dmenu_input(input: &str, nul: bool) -> Vec<String> {
+    if nul {
+        input
+            .split('\0')
+            .map(str::to_string)
+            .filter(|item| !item.is_empty())
+            .collect()
+    } else {
+        input
+            .lines()
+            .map(|line| line.trim_end_matches('\r').to_string())
+            .filter(|line| !line.is_empty())
+            .collect()
+    }
+}
+
+impl Options {
+    pub fn dmenu_display<'a>(&self, line: &'a str) -> &'a str {
+        nth_field(line, self.with_nth, self.nth_delimiter)
+    }
+
+    pub fn dmenu_match<'a>(&self, line: &'a str) -> &'a str {
+        nth_field(line, self.match_nth, self.nth_delimiter)
+    }
+
+    pub fn dmenu_accept<'a>(&self, line: &'a str) -> &'a str {
+        nth_field(line, self.accept_nth, self.nth_delimiter)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nth_field_is_one_based_and_falls_back_to_the_line() {
+        assert_eq!(nth_field("a\tb\tc", Some(1), '\t'), "a");
+        assert_eq!(nth_field("a\tb\tc", Some(3), '\t'), "c");
+        assert_eq!(nth_field("a\tb\tc", Some(9), '\t'), "a\tb\tc");
+        assert_eq!(nth_field("a,b", Some(2), ','), "b");
+    }
+
+    #[test]
+    fn nth_parser_rejects_zero() {
+        assert!(parse_nth("0").is_err());
+        assert_eq!(parse_nth("2"), Ok(2));
+    }
+
+    #[test]
+    fn dmenu_input_splits_newlines_and_nuls() {
+        assert_eq!(split_dmenu_input("a\nb\r\nc\n", false), ["a", "b", "c"]);
+        assert_eq!(split_dmenu_input("a\0b\0c\0", true), ["a", "b", "c"]);
+        assert_eq!(split_dmenu_input("", true), Vec::<String>::new());
+    }
+
+    #[test]
+    fn dmenu_output_uses_accept_field_or_custom_text() {
+        let cli = Cli::try_parse_from(["foto", "--dmenu", "--accept-nth", "2"]).unwrap();
+        let options = Options::from(&cli);
+        assert_eq!(
+            dmenu_output(&options, Some("firefox\tFirefox"), 4, ""),
+            Some("Firefox".to_string())
+        );
+        assert_eq!(
+            dmenu_output(&options, None, 0, "custom"),
+            Some("custom".to_string())
+        );
+        let cli = Cli::try_parse_from(["foto", "--dmenu", "--only-match"]).unwrap();
+        let options = Options::from(&cli);
+        assert_eq!(dmenu_output(&options, None, 0, "custom"), None);
+    }
+
+    #[test]
+    fn dmenu_fields_parse_from_cli() {
+        let cli = Cli::try_parse_from([
+            "foto",
+            "--dmenu0",
+            "--with-nth",
+            "2",
+            "--accept-nth",
+            "1",
+            "--match-nth",
+            "3",
+            "--nth-delimiter",
+            "|",
+            "--only-match",
+        ])
+        .unwrap();
+        let options = Options::from(&cli);
+        assert!(options.dmenu);
+        assert!(options.dmenu0);
+        assert_eq!(options.with_nth, Some(2));
+        assert_eq!(options.accept_nth, Some(1));
+        assert_eq!(options.match_nth, Some(3));
+        assert_eq!(options.nth_delimiter, '|');
+        assert!(options.only_match);
     }
 }

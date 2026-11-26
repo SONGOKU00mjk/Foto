@@ -59,7 +59,7 @@
 - `doctor` (text and JSON), `--check-config`, `config path|print|init`,
   `wallpaper set|next|random|current`.
 
-Tests: 51 unit + 7 CLI integration (58 total), all passing; release build
+Tests: 56 unit + 7 CLI integration (63 total), all passing; release build
 locked, formatted and clippy-clean (`-D warnings`).
 
 GitHub readiness: CI (`.github/workflows/ci.yml`), tagged release workflow,
@@ -74,7 +74,7 @@ fontconfig after the first launch):
 | First frame, apps | ~32 ms |
 | First frame, wallpaper grid | ~40–48 ms |
 | First frame at 1.5× fractional scale | ~71 ms |
-| Binary | 5.2 MB, stripped, no GTK/Qt/Pango/Cairo |
+| Binary | 5.1 MB, stripped, no GTK/Qt/Pango/Cairo |
 | Peak RSS, picker, warm thumbnail cache | ~40 MB |
 | Peak RSS, cold cache with 8K PNGs | 550–650 MB transient (bounded serial decode) |
 
@@ -92,7 +92,7 @@ fontconfig after the first launch):
 `dist/foto` is a prebuilt x86_64 release binary used by `contrib/install.sh`
 by default. `./contrib/install.sh --build` compiles from source instead.
 `scripts/build-release.sh` refreshes the staged binary and its SHA-256.
-The PKGBUILD source URL points at the v0.2.1 tag; a man page is included in the packages.
+The PKGBUILD source URL points at the v0.2.2 tag; a man page is included in the packages.
 
 ## Environment notes
 

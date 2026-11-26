@@ -1,4 +1,4 @@
-.TH FOTO 1 "2026-11-26" "foto 0.2.1" "User Commands"
+.TH FOTO 1 "2026-11-26" "foto 0.2.2" "User Commands"
 .SH NAME
 foto \- fast, image-aware Wayland launcher and wallpaper picker
 .SH SYNOPSIS
@@ -26,6 +26,24 @@ Only the selection is written to standard output; logs go to standard error.
 .TP
 .B \-\-index
 With \fB\-\-dmenu\fR, print the zero-based index instead of the line.
+.TP
+.B \-\-dmenu0
+Like \fB\-\-dmenu\fR, but entries are NUL-separated instead of newline-separated.
+.TP
+.B \-\-with-nth \fIN\fR
+Dmenu: display the 1-based field N instead of the whole line.
+.TP
+.B \-\-accept-nth \fIN\fR
+Dmenu: print the 1-based field N instead of the whole line.
+.TP
+.B \-\-match-nth \fIN\fR
+Dmenu: match against the 1-based field N instead of the whole line.
+.TP
+.B \-\-nth-delimiter \fICHAR\fR
+Field delimiter for the nth options (default: tab).
+.TP
+.B \-\-only-match
+Dmenu: only return one of the input lines; do not return custom text.
 .TP
 .B \-\-prompt \fITEXT\fR
 Prompt string (default "> ").

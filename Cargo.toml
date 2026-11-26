@@ -1,6 +1,6 @@
 [package]
 name = "foto"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 rust-version = "1.95"
 license = "GPL-3.0-only"
@@ -12,7 +12,6 @@ categories = ["gui", "command-line-utilities"]
 
 [dependencies]
 anyhow = "1"
-blake3 = "1"
 calloop = "0.14"
 clap = { version = "4", features = ["derive"] }
 cosmic-text = "0.19"
@@ -32,7 +31,7 @@ tempfile = "3"
 thiserror = "2"
 tiny-skia = "0.12"
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-subscriber = "0.3"
 wayland-client = "0.31"
 wayland-cursor = "0.31"
 

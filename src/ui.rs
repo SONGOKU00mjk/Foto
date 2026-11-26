@@ -428,8 +428,12 @@ impl Ui {
                         .iter()
                         .enumerate()
                         .filter_map(|(index, line)| {
-                            let mut hit = search::score_image(&query, line)?;
+                            let mut hit =
+                                search::score_image(&query, self.options.dmenu_match(line))?;
                             hit.index = index;
+                            if self.options.dmenu_match(line) != self.options.dmenu_display(line) {
+                                hit.ranges.clear();
+                            }
                             Some(hit)
                         })
                         .collect();
@@ -668,7 +672,9 @@ impl Ui {
         match self.mode {
             Mode::Apps => {
                 if let Some(items) = &self.dmenu {
-                    items.get(hit.index).cloned().unwrap_or_default()
+                    self.options
+                        .dmenu_display(items.get(hit.index).map(String::as_str).unwrap_or(""))
+                        .to_string()
                 } else {
                     self.apps
                         .get(hit.index)
@@ -690,18 +696,30 @@ impl Ui {
             self.quit(0);
             return;
         }
-        let Some(hit) = self.hits.get(self.selection).cloned() else {
+        let hit = self.hits.get(self.selection).cloned();
+        let Some(hit) = hit else {
+            if self.dmenu.is_some()
+                && let Some(output) =
+                    crate::cli::dmenu_output(&self.options, None, self.selection, &self.query)
+            {
+                // fuzzel-compatible dmenu behavior: an unmatched query is a custom entry.
+                println!("{output}");
+                self.quit(0);
+            }
             return;
         };
         match self.mode {
             Mode::Apps => {
                 if let Some(items) = &self.dmenu {
-                    if let Some(line) = items.get(hit.index) {
-                        if self.options.index {
-                            println!("{}", hit.index);
-                        } else {
-                            println!("{line}");
-                        }
+                    if let Some(line) = items.get(hit.index)
+                        && let Some(output) = crate::cli::dmenu_output(
+                            &self.options,
+                            Some(line),
+                            hit.index,
+                            &self.query,
+                        )
+                    {
+                        println!("{output}");
                         self.quit(0);
                     }
                     return;
