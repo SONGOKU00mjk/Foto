@@ -1298,12 +1298,6 @@ fn validate(path: &Path, config: &Config) -> Result<(), ConfigError> {
             "wallpaper.command needs a {} placeholder for the image path",
         )?;
     }
-    if config.wallpaper.backend == BackendKind::Wally {
-        check(
-            which("wally").is_some() || config.wallpaper.shell_command.is_some(),
-            "wallpaper backend is wally but wally is not on PATH (see foto doctor)",
-        )?;
-    }
     Ok(())
 }
 
