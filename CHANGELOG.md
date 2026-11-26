@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.1
+
+### Fixed
+
+- **wally backend**: daemon detection now probes wally's Unix socket
+  (`$XDG_RUNTIME_DIR/wally-$WAYLAND_DISPLAY.sock`). `wally --query` returns
+  success even without a daemon, which made foto call `wally set` and fail with
+  “no wally daemon answered”. Without a daemon foto now uses `wally --replace`.
+- **installer**: Arch packages are passed to `pacman -U` by absolute path, so
+  installing from a checkout no longer fails with “could not find or read package”.
+- **installer**: `libxkbcommon` detection uses the distro package database and a
+  temporary file instead of piping `ldconfig` into `grep` under `pipefail`, which
+  produced a false “missing” warning.
+- **installer**: after a system package install, an existing `~/.local/bin/foto`
+  is refreshed so it no longer shadows the new version.
+- Version bumped to 0.2.1 for the rebuilt packages.
+
 ## 0.2.0
 
 ### Added

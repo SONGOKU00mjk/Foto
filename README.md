@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/SONGOKU00mjk/Foto/actions/workflows/ci.yml/badge.svg)](https://github.com/SONGOKU00mjk/Foto/actions/workflows/ci.yml)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.0-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.1-informational.svg)](CHANGELOG.md)
 [![Wayland](https://img.shields.io/badge/Wayland-layer--shell-7aa2f7.svg)](https://wayland.freedesktop.org/)
 
 **foto** is a fast, image-aware application launcher and wallpaper picker for
@@ -74,13 +74,13 @@ package), `--no-deps` (skip package-manager calls).
 
 ```bash
 # Debian / Ubuntu
-sudo apt install ./foto_0.2.0_amd64.deb
+sudo apt install ./foto_0.2.1_amd64.deb
 
 # Fedora / RHEL
-sudo dnf install ./foto-0.2.0-1.x86_64.rpm
+sudo dnf install ./foto-0.2.1-1.x86_64.rpm
 
 # Arch Linux
-sudo pacman -U foto-0.2.0-1-x86_64.pkg.tar.zst
+sudo pacman -U foto-0.2.1-1-x86_64.pkg.tar.zst
 ```
 
 All packages install the binary, desktop entry, icon, man page, example config

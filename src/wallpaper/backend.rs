@@ -292,13 +292,17 @@ pub fn native_daemon_running() -> bool {
     UnixStream::connect(crate::wallpaper::daemon::socket_path()).is_ok()
 }
 
+fn wally_socket_path() -> Option<PathBuf> {
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(format!("/run/user/{}", unsafe { libc::getuid() })));
+    let display = std::env::var("WAYLAND_DISPLAY").unwrap_or_else(|_| "wayland-0".to_string());
+    Some(runtime.join(format!("wally-{display}.sock")))
+}
+
 pub fn wally_daemon_running() -> bool {
-    Command::new("wally")
-        .arg("--query")
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .map(|status| status.success())
+    wally_socket_path()
+        .map(|socket| UnixStream::connect(socket).is_ok())
         .unwrap_or(false)
 }
 

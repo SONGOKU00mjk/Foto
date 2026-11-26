@@ -42,7 +42,7 @@ if [ "$(uname -m)" != "x86_64" ]; then
 fi
 
 version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
-version="${version:-0.2.0}"
+version="${version:-0.2.1}"
 
 family="unknown"
 if [ -r /etc/os-release ]; then
@@ -56,8 +56,25 @@ if [ -r /etc/os-release ]; then
 fi
 
 have_libxkbcommon() {
+    if command -v pacman >/dev/null 2>&1 && pacman -Qq libxkbcommon >/dev/null 2>&1; then
+        return 0
+    fi
+    if command -v dpkg >/dev/null 2>&1 && dpkg -s libxkbcommon0 >/dev/null 2>&1; then
+        return 0
+    fi
+    if command -v rpm >/dev/null 2>&1 && rpm -q libxkbcommon >/dev/null 2>&1; then
+        return 0
+    fi
+    [ -e /usr/lib/libxkbcommon.so.0 ] && return 0
+    [ -e /usr/lib64/libxkbcommon.so.0 ] && return 0
     if command -v ldconfig >/dev/null 2>&1; then
-        ldconfig -p 2>/dev/null | grep -q 'libxkbcommon.so.0' && return 0
+        cache="${TMPDIR:-/tmp}/foto-ldconfig.$$"
+        ldconfig -p >"$cache" 2>/dev/null || true
+        if grep -q 'libxkbcommon.so.0' "$cache"; then
+            rm -f "$cache"
+            return 0
+        fi
+        rm -f "$cache"
     fi
     return 1
 }
@@ -110,7 +127,7 @@ if [ "$build" -eq 0 ] && [ "$user_install" -eq 0 ]; then
             shopt -u nullglob
             if [ "${#packages[@]}" -gt 0 ] && command -v pacman >/dev/null 2>&1; then
                 echo "installing Arch package ${packages[0]}"
-                as_root pacman -U --noconfirm "${packages[0]}" && system_installed=1 || true
+                as_root pacman -U --noconfirm "$root/${packages[0]}" && system_installed=1 || true
             fi
             ;;
         debian)
@@ -136,6 +153,13 @@ fi
 
 if [ "$system_installed" -eq 1 ]; then
     binary="/usr/bin/foto"
+    # A stale ~/.local/bin/foto shadows /usr/bin in most PATHs.
+    for candidate in "${XDG_BIN_HOME:-$HOME/.local/bin}/foto" "$HOME/.local/bin/foto"; do
+        if [ -x "$candidate" ] && [ "$candidate" != "/usr/bin/foto" ]; then
+            install -Dm755 "$binary" "$candidate"
+            echo "updated existing $candidate to $version"
+        fi
+    done
 else
     if [ "$build" -eq 0 ] && [ -x dist/foto ]; then
         echo "using prebuilt binary: dist/foto"

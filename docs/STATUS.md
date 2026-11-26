@@ -92,7 +92,7 @@ fontconfig after the first launch):
 `dist/foto` is a prebuilt x86_64 release binary used by `contrib/install.sh`
 by default. `./contrib/install.sh --build` compiles from source instead.
 `scripts/build-release.sh` refreshes the staged binary and its SHA-256.
-The PKGBUILD source URL points at the v0.2.0 tag; a man page is not generated yet.
+The PKGBUILD source URL points at the v0.2.1 tag; a man page is included in the packages.
 
 ## Environment notes
 
