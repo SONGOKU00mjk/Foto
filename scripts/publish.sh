@@ -6,7 +6,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-remote="https://github.com/songoku00mjk/foto.git"
+remote="https://github.com/SONGOKU00mjk/Foto.git"
 
 cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings

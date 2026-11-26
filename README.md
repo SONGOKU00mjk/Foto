@@ -1,6 +1,6 @@
 # foto
 
-[![CI](https://github.com/songoku00mjk/foto/actions/workflows/ci.yml/badge.svg)](https://github.com/songoku00mjk/foto/actions/workflows/ci.yml)
+[![CI](https://github.com/SONGOKU00mjk/Foto/actions/workflows/ci.yml/badge.svg)](https://github.com/SONGOKU00mjk/Foto/actions/workflows/ci.yml)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-0.2.0-informational.svg)](CHANGELOG.md)
 [![Wayland](https://img.shields.io/badge/Wayland-layer--shell-7aa2f7.svg)](https://wayland.freedesktop.org/)
@@ -53,7 +53,7 @@ The installer detects Arch, Debian/Ubuntu, Fedora/RHEL and openSUSE and installs
 ### Installer (recommended)
 
 ```bash
-git clone https://github.com/songoku00mjk/foto
+git clone https://github.com/SONGOKU00mjk/Foto
 cd foto
 ./contrib/install.sh
 ```

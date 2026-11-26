@@ -7,7 +7,7 @@ priority: optional
 maintainer: foto contributors <songokubesto@outlook.com>
 description: Fast, image-aware Wayland launcher and wallpaper picker
 vendor: foto
-homepage: https://github.com/songoku00mjk/foto
+homepage: https://github.com/SONGOKU00mjk/Foto
 license: GPL-3.0-only
 provides:
   - foto

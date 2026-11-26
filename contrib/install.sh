@@ -143,9 +143,9 @@ else
     elif [ "$build" -eq 0 ] && command -v curl >/dev/null 2>&1; then
         echo "dist/foto is missing; downloading foto $version"
         mkdir -p dist
-        if curl -fsSL "https://github.com/songoku00mjk/foto/releases/download/v$version/foto" -o dist/foto; then
+        if curl -fsSL "https://github.com/SONGOKU00mjk/Foto/releases/download/v$version/foto" -o dist/foto; then
             chmod +x dist/foto
-            if curl -fsSL "https://github.com/songoku00mjk/foto/releases/download/v$version/foto.sha256" -o dist/foto.sha256 2>/dev/null; then
+            if curl -fsSL "https://github.com/SONGOKU00mjk/Foto/releases/download/v$version/foto.sha256" -o dist/foto.sha256 2>/dev/null; then
                 (cd "$root" && sha256sum -c dist/foto.sha256) || {
                     echo "checksum mismatch; removing download" >&2
                     rm -f dist/foto
