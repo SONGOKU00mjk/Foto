@@ -193,9 +193,11 @@ binds {
 }
 ```
 
-`cliphist` only records while `wl-paste --watch cliphist store` is running. If
-`cliphist list` is empty, start that watcher; full setup and troubleshooting are
-in [docs/clipboard.md](docs/clipboard.md).
+`cliphist` only records while a watcher is running. If `cliphist list` is empty,
+start `wl-paste --watch cliphist store`. The repo also ships
+[`contrib/cliphist-rotate.sh`](contrib/cliphist-rotate.sh), which wipes history
+at 450 entries and starts from zero; setup and troubleshooting are in
+[docs/clipboard.md](docs/clipboard.md).
 
 Run `foto doctor` to confirm Wayland, layer-shell, catalogs, the backend and the
 state/cache directories.

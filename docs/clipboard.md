@@ -55,6 +55,45 @@ wl-paste --watch cliphist store &
 
 Add `wl-paste --watch cliphist store` to your compositor's autostart.
 
+## Auto-clear every 450 copies
+
+`cliphist` keeps history until it reaches `max-items`. To start from zero at a
+fixed threshold, use the included wrapper instead of calling `cliphist store`
+directly:
+
+```bash
+install -Dm755 contrib/cliphist-rotate.sh ~/.config/hypr/scripts/cliphist-rotate.sh
+```
+
+Hyprland watcher:
+
+```lua
+hl.on("hyprland.start", function()
+    hl.exec_cmd("pgrep -f '[w]l-paste --type text' >/dev/null || wl-paste --type text --watch $HOME/.config/hypr/scripts/cliphist-rotate.sh")
+    hl.exec_cmd("pgrep -f '[w]l-paste --type image' >/dev/null || wl-paste --type image --watch $HOME/.config/hypr/scripts/cliphist-rotate.sh")
+end)
+```
+
+The wrapper defaults to **450** entries. Each new copy is stored, then the
+database is wiped when the count reaches the limit. It also passes
+`-max-items 450` to cliphist as a hard cap if the wrapper is bypassed.
+
+Override the threshold with an environment variable:
+
+```bash
+CLIPHIST_MAX_ITEMS=300 wl-paste --type text --watch ~/.config/hypr/scripts/cliphist-rotate.sh
+```
+
+`CLIPHIST_DB` exists for testing against a throwaway database:
+
+```bash
+rm -f /tmp/cliphist-test.db
+for item in one two three; do
+  printf '%s' "$item" | CLIPHIST_MAX_ITEMS=3 CLIPHIST_DB=/tmp/cliphist-test.db ~/.config/hypr/scripts/cliphist-rotate.sh
+done
+cliphist -db-path /tmp/cliphist-test.db list | wc -l   # 0 after the third copy
+```
+
 ## Verify
 
 ```bash
