@@ -27,6 +27,7 @@ foto --version
 `~/.config/niri/config.kdl`:
 
 ```kdl
+spawn-at-startup "wl-paste" "--watch" "cliphist" "store"
 spawn-at-startup "foto" "wall-daemon"   // only for the native backend
 
 binds {
@@ -58,6 +59,7 @@ A ready-to-copy file is [`contrib/sway.conf`](../contrib/sway.conf).
 `~/.config/sway/config`:
 
 ```sway
+exec_always --no-startup-id wl-paste --watch cliphist store
 exec_always --no-startup-id foto wall-daemon   // only for the native backend
 
 bindsym $mod+d exec --no-startup-id foto
@@ -79,6 +81,7 @@ Hyprland's current configuration API is Lua. A ready-to-copy file is
 
 ```lua
 hl.on("hyprland.start", function()
+    hl.exec_cmd("wl-paste --watch cliphist store")
     hl.exec_cmd("foto wall-daemon")   -- only for the native backend
 end)
 
@@ -118,6 +121,7 @@ riverctl spawn foto wall-daemon
 `~/.config/labwc/autostart`:
 
 ```sh
+wl-paste --watch cliphist store &
 foto wall-daemon &
 ```
 
@@ -140,6 +144,7 @@ MangoWC reads `~/.config/mango/config.conf` and supports `exec_once` plus
 `spawn` bindings. A ready-to-copy file is [`contrib/mango.conf`](../contrib/mango.conf).
 
 ```ini
+exec_once=wl-paste --watch cliphist store
 exec_once=foto wall-daemon
 
 bind=SUPER,d,spawn,foto
@@ -185,6 +190,8 @@ The launcher and dmenu mode do not depend on the compositor:
 
 ```bash
 # clipboard history (requires cliphist + wl-clipboard)
+# start this once per session, or cliphist list stays empty:
+#   wl-paste --watch cliphist store
 clip=$(cliphist list | foto --dmenu) && [ -n "$clip" ] && printf '%s' "$clip" | cliphist decode | wl-copy
 
 # tab-separated fields

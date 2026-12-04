@@ -183,6 +183,8 @@ layer-rule {
     geometry-corner-radius 12
 }
 
+spawn-at-startup "wl-paste" "--watch" "cliphist" "store"
+
 binds {
     Mod+A { spawn "foto"; }
     Mod+D { spawn-sh "clip=$(cliphist list | foto --dmenu) && [ -n \"$clip\" ] && printf '%s' \"$clip\" | cliphist decode | wl-copy"; }
@@ -190,6 +192,10 @@ binds {
     Mod+Shift+W { spawn "foto" "wallpaper" "next"; }
 }
 ```
+
+`cliphist` only records while `wl-paste --watch cliphist store` is running. If
+`cliphist list` is empty, start that watcher; full setup and troubleshooting are
+in [docs/clipboard.md](docs/clipboard.md).
 
 Run `foto doctor` to confirm Wayland, layer-shell, catalogs, the backend and the
 state/cache directories.
@@ -348,6 +354,8 @@ native daemon keeps the decoded image in memory for instant output changes.
   set inside the graphical session.
 - **No icons** — install an icon theme such as `adwaita-icon-theme` and set
   `icon-theme` accordingly.
+- **No clipboard history** — `cliphist list` is empty until
+  `wl-paste --watch cliphist store` runs; see [docs/clipboard.md](docs/clipboard.md).
 - **No wallpaper applied** — check `foto doctor` for the backend; wally/swaybg
   must be on `PATH`, or use `backend "native"`.
 - **Wrong output** — press `Alt+O` in the picker or pass `--output NAME`.

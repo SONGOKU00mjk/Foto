@@ -1,5 +1,9 @@
 // foto on niri. Replace your fuzzel binds with these and add the layer rule.
 
+// cliphist only records while this watcher runs. Without it the database
+// stays empty and "cliphist list" prints nothing.
+spawn-at-startup "wl-paste" "--watch" "cliphist" "store"
+
 layer-rule {
     match namespace="foto"
     background-effect {

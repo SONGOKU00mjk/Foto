@@ -5,6 +5,7 @@
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("foto wall-daemon")
+    hl.exec_cmd("wl-paste --watch cliphist store")
 end)
 
 hl.bind("SUPER + D", hl.dsp.exec_cmd("foto"))
