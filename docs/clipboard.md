@@ -28,7 +28,7 @@ spawn-at-startup "wl-paste" "--watch" "cliphist" "store"
 
 ```lua
 hl.on("hyprland.start", function()
-    hl.exec_cmd("wl-paste --watch cliphist store")
+    hl.exec_cmd("pgrep -f '[w]l-paste --watch cliphist store' >/dev/null || wl-paste --watch cliphist store")
 end)
 ```
 
@@ -89,5 +89,7 @@ that line from stdin, so keep the `printf '%s' "$clip" | cliphist decode` form.
   through stdin; do not strip the ID or pass only the preview text.
 - **Duplicate watchers** — one watcher per session is enough; multiple copies
   can record the same selection repeatedly.
+- **The guard never starts the watcher** — `pgrep -f 'wl-paste ...'` matches its
+  own command line. Use the bracket form: `pgrep -f '[w]l-paste ...'`.
 - **No clipboard at all** — install `wl-clipboard` and verify `wl-paste` works
   before debugging cliphist.
