@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Background thumbnail decoding and disk cache.
 
+use std::cell::OnceCell;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
@@ -26,6 +27,11 @@ pub struct Rendered {
 }
 
 pub struct Thumbnailer {
+    results: calloop::channel::Sender<Rendered>,
+    workers: OnceCell<Workers>,
+}
+
+struct Workers {
     jobs: Sender<Request>,
     _workers: Vec<thread::JoinHandle<()>>,
 }
@@ -71,6 +77,27 @@ impl Budget {
 
 impl Thumbnailer {
     pub fn new(results: calloop::channel::Sender<Rendered>) -> Self {
+        Self {
+            results,
+            workers: OnceCell::new(),
+        }
+    }
+
+    pub fn request(&self, index: usize, generation: u64, path: &Path, size: u32) {
+        let workers = self
+            .workers
+            .get_or_init(|| Workers::new(self.results.clone()));
+        let _ = workers.jobs.send(Request {
+            index,
+            generation,
+            path: path.to_path_buf(),
+            size,
+        });
+    }
+}
+
+impl Workers {
+    fn new(results: calloop::channel::Sender<Rendered>) -> Self {
         let (jobs, receiver) = crossbeam_channel::unbounded::<Request>();
         let mut workers = Vec::new();
         let count = thread::available_parallelism()
@@ -125,15 +152,6 @@ impl Thumbnailer {
             jobs,
             _workers: workers,
         }
-    }
-
-    pub fn request(&self, index: usize, generation: u64, path: &Path, size: u32) {
-        let _ = self.jobs.send(Request {
-            index,
-            generation,
-            path: path.to_path_buf(),
-            size,
-        });
     }
 }
 
