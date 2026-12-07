@@ -10,7 +10,7 @@ use calloop::timer::TimeoutAction;
 use calloop::timer::Timer;
 use calloop::{EventLoop, LoopHandle, LoopSignal};
 use smithay_client_toolkit::activation::{ActivationHandler, ActivationState, RequestData};
-use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState};
+use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState, FrameCallbackData};
 use smithay_client_toolkit::data_device_manager::{
     DataDeviceManagerState,
     data_device::{DataDevice, DataDeviceHandler},
@@ -269,7 +269,11 @@ pub fn run(
         last_ime: None,
         ime_enabled: false,
         shm,
-        pool,
+        pool: Some(pool),
+        render_buffers: Vec::new(),
+        render_size: None,
+        frame_pending: false,
+        redraw_pending: false,
         layer,
         seats,
         outputs,
@@ -541,30 +545,12 @@ impl Ui {
         {
             return;
         }
-        self.selection_anim = Some((from, to, Instant::now()));
-        self.schedule_selection_tick();
-    }
-
-    fn schedule_selection_tick(&mut self) {
-        let handle = self.loop_handle.clone();
-        let _ = handle.insert_source(
-            Timer::from_duration(Duration::from_millis(16)),
-            |_, _, ui: &mut Ui| {
-                ui.selection_tick();
-                TimeoutAction::Drop
-            },
-        );
-    }
-
-    fn selection_tick(&mut self) {
-        if let Some((_, _, start)) = self.selection_anim {
-            if start.elapsed() >= Duration::from_millis(90) {
-                self.selection_anim = None;
-            } else {
-                self.schedule_selection_tick();
-            }
-        }
-        self.redraw();
+        let now = Instant::now();
+        let from = self
+            .selection_anim
+            .map(|animation| selection_position(animation, now))
+            .unwrap_or(from);
+        self.selection_anim = Some((from, to, now));
     }
 
     fn insert(&mut self, text: &str) {
@@ -925,46 +911,82 @@ impl Ui {
     }
 
     fn redraw(&mut self) {
-        if !self.configured || self.exit.is_some() {
+        self.redraw_pending = true;
+        if !self.configured || self.exit.is_some() || self.frame_pending {
             return;
         }
         let scale = self.scale.max(1) as u32;
         let width = (self.width * scale).max(1);
         let height = (self.height * scale).max(1);
-        let mut scene = match Canvas::new(width, height) {
-            Some(canvas) => canvas,
-            None => return,
+        let format = if cfg!(target_endian = "little")
+            && self.shm.formats().contains(&wl_shm::Format::Abgr8888)
+        {
+            wl_shm::Format::Abgr8888
+        } else {
+            wl_shm::Format::Argb8888
         };
-        self.paint(&mut scene, scale as f32);
-        scene.multiply_alpha(self.opacity);
-        let stride = (width * 4) as i32;
-        let (buffer, canvas) = match self.pool.create_buffer(
-            width as i32,
-            height as i32,
-            stride,
-            wl_shm::Format::Argb8888,
-        ) {
-            Ok(values) => values,
-            Err(err) => {
-                tracing::warn!("cannot create shm buffer: {err}");
-                return;
-            }
+
+        // Keep two released slots for the current geometry. SCTK tracks release
+        // events and keeps busy slots alive even after the handles are dropped.
+        let Some(mut pool) = self.pool.take() else {
+            return;
         };
-        let source = scene.data();
-        let length = canvas.len().min(source.len());
-        for index in (0..length).step_by(4) {
-            canvas[index] = source[index + 2];
-            canvas[index + 1] = source[index + 1];
-            canvas[index + 2] = source[index];
-            canvas[index + 3] = source[index + 3];
+        let mut buffers = std::mem::take(&mut self.render_buffers);
+        let size = (width, height, format);
+        if self.render_size != Some(size) {
+            buffers.clear();
+            self.render_size = Some(size);
         }
-        let surface = self.layer.wl_surface();
-        surface.set_buffer_scale(scale as i32);
-        surface.damage_buffer(0, 0, width as i32, height as i32);
-        if buffer.attach_to(surface).is_err() {
+        let index = buffers
+            .iter()
+            .position(|buffer| !buffer.slot().has_active_buffers());
+        let result = (|| -> Option<()> {
+            let mut transient = None;
+            let buffer = if let Some(index) = index {
+                &buffers[index]
+            } else {
+                let (buffer, _) = match pool.create_buffer(
+                    width as i32,
+                    height as i32,
+                    (width * 4) as i32,
+                    format,
+                ) {
+                    Ok(values) => values,
+                    Err(err) => {
+                        tracing::warn!("cannot create shm buffer: {err}");
+                        return None;
+                    }
+                };
+                if buffers.len() < 2 {
+                    buffers.push(buffer);
+                    buffers.last().unwrap()
+                } else {
+                    // Preserve liveness if the compositor holds both cached slots.
+                    transient.insert(buffer)
+                }
+            };
+            let bytes = pool.canvas(buffer)?;
+            let mut scene = Canvas::from_bytes(bytes, width, height)?;
+            self.paint(&mut scene, scale as f32);
+            scene.multiply_alpha(self.opacity);
+            if format == wl_shm::Format::Argb8888 {
+                scene.convert_to_argb8888();
+            }
+            let surface = self.layer.wl_surface();
+            surface.set_buffer_scale(scale as i32);
+            buffer.attach_to(surface).ok()?;
+            surface.damage_buffer(0, 0, width as i32, height as i32);
+            surface.frame(&self.qh, FrameCallbackData(surface.clone()));
+            self.frame_pending = true;
+            self.redraw_pending = false;
+            self.layer.commit();
+            Some(())
+        })();
+        self.pool = Some(pool);
+        self.render_buffers = buffers;
+        if result.is_none() {
             return;
         }
-        self.layer.commit();
         self.sync_ime();
         if self.options.bench_startup && !self.bench_done {
             self.bench_done = true;
@@ -1175,10 +1197,8 @@ impl Ui {
                 };
                 if self.selection < self.hits.len() {
                     let mut index = self.selection as f32;
-                    if let Some((from, to, start)) = self.selection_anim {
-                        let t = (start.elapsed().as_secs_f32() * 1000.0 / 90.0).clamp(0.0, 1.0);
-                        let eased = t * t * (3.0 - 2.0 * t);
-                        index = from + (to - from) * eased;
+                    if let Some(animation) = self.selection_anim {
+                        index = selection_position(animation, Instant::now());
                     }
                     let y = geometry.content.y
                         + (index - self.scroll as f32) * geometry.row_height
@@ -1910,14 +1930,13 @@ impl Ui {
 
     fn set_fallback_cursor(&mut self, serial: u32) {
         if self.cursor_buffer.is_none() {
-            let (buffer, canvas) =
-                match self
-                    .pool
-                    .create_buffer(24, 24, 96, wl_shm::Format::Argb8888)
-                {
-                    Ok(values) => values,
-                    Err(_) => return,
-                };
+            let Some(pool) = self.pool.as_mut() else {
+                return;
+            };
+            let (buffer, canvas) = match pool.create_buffer(24, 24, 96, wl_shm::Format::Argb8888) {
+                Ok(values) => values,
+                Err(_) => return,
+            };
             for row in 0..18usize {
                 let run = row / 2 + 2;
                 for column in 0..run.min(12) {
@@ -2468,7 +2487,11 @@ struct Ui {
     last_ime: Option<(String, usize)>,
     ime_enabled: bool,
     shm: Shm,
-    pool: SlotPool,
+    pool: Option<SlotPool>,
+    render_buffers: Vec<SlotBuffer>,
+    render_size: Option<(u32, u32, wl_shm::Format)>,
+    frame_pending: bool,
+    redraw_pending: bool,
     layer: LayerSurface,
     seats: SeatState,
     outputs: OutputState,
@@ -2535,9 +2558,22 @@ impl CompositorHandler for Ui {
         &mut self,
         _conn: &Connection,
         _qh: &QueueHandle<Self>,
-        _surface: &wl_surface::WlSurface,
+        surface: &wl_surface::WlSurface,
         _time: u32,
     ) {
+        if surface != self.layer.wl_surface() {
+            return;
+        }
+        self.frame_pending = false;
+        if let Some((_, _, start)) = self.selection_anim {
+            if start.elapsed() >= Duration::from_millis(90) {
+                self.selection_anim = None;
+            }
+            // One repaint per callback while moving, plus the final settled frame.
+            self.redraw();
+        } else if self.redraw_pending {
+            self.redraw();
+        }
     }
 
     fn surface_enter(
@@ -3010,3 +3046,30 @@ impl ProvidesRegistryState for Ui {
 delegate_registry!(Ui);
 
 smithay_client_toolkit::delegate_dispatch2!(Ui);
+
+fn selection_position(animation: (f32, f32, Instant), now: Instant) -> f32 {
+    let (from, to, start) = animation;
+    let t = (now.saturating_duration_since(start).as_secs_f32() * 1000.0 / 90.0).clamp(0.0, 1.0);
+    from + (to - from) * (t * t * (3.0 - 2.0 * t))
+}
+
+#[cfg(test)]
+mod selection_animation_tests {
+    use super::*;
+
+    #[test]
+    fn progress_is_elapsed_time_based_and_retarget_is_continuous() {
+        let start = Instant::now();
+        let animation = (0.0, 4.0, start);
+        assert_eq!(selection_position(animation, start), 0.0);
+        let middle = start + Duration::from_millis(45);
+        let position = selection_position(animation, middle);
+        assert!((position - 2.0).abs() < 0.001);
+        let retarget = (position, 8.0, middle);
+        assert_eq!(selection_position(retarget, middle), position);
+        assert_eq!(
+            selection_position(retarget, middle + Duration::from_millis(90)),
+            8.0
+        );
+    }
+}

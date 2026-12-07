@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Lazy icon-theme lookup and rasterization to tiny-skia pixmaps.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use tiny_skia::Pixmap;
 
@@ -12,7 +13,8 @@ pub struct IconResolver {
     theme: String,
     roots: Vec<PathBuf>,
     paths: HashMap<String, Option<PathBuf>>,
-    cache: HashMap<(String, u32), Option<Pixmap>>,
+    cache: VecDeque<CachedIcon>,
+    cache_bytes: usize,
 }
 
 impl IconResolver {
@@ -26,7 +28,8 @@ impl IconResolver {
             theme: theme.to_string(),
             roots,
             paths: HashMap::new(),
-            cache: HashMap::new(),
+            cache: VecDeque::new(),
+            cache_bytes: 0,
         }
     }
 
@@ -112,17 +115,48 @@ impl IconResolver {
         None
     }
 
-    pub fn load(&mut self, name: &str, size: u32) -> Option<Pixmap> {
-        let key = (name.to_string(), size);
-        if let Some(cached) = self.cache.get(&key) {
-            return cached.clone();
+    pub fn load(&mut self, name: &str, size: u32) -> Option<Rc<Pixmap>> {
+        let path = self.lookup(name, size)?;
+        if let Some(index) = self
+            .cache
+            .iter()
+            .position(|entry| entry.path == path && entry.size == size)
+            && let Some(entry) = self.cache.remove(index)
+        {
+            let pixmap = entry.pixmap.clone();
+            self.cache.push_front(entry);
+            return pixmap;
         }
-        let pixmap = self
-            .lookup(name, size)
-            .and_then(|path| render_icon(&path, size).ok());
-        self.cache.insert(key, pixmap.clone());
+        let pixmap = render_icon(&path, size).ok().map(Rc::new);
+        let bytes = pixmap.as_ref().map_or(0, |image| image.data().len());
+        if bytes <= CACHE_BYTES {
+            while self.cache.len() >= CACHE_ENTRIES || self.cache_bytes + bytes > CACHE_BYTES {
+                if let Some(entry) = self.cache.pop_back() {
+                    self.cache_bytes -= entry.bytes;
+                } else {
+                    break;
+                }
+            }
+            self.cache.push_front(CachedIcon {
+                path,
+                size,
+                bytes,
+                pixmap: pixmap.clone(),
+            });
+            self.cache_bytes += bytes;
+        }
         pixmap
     }
+}
+
+const CACHE_BYTES: usize = 2 * 1024 * 1024;
+const CACHE_ENTRIES: usize = 128;
+
+struct CachedIcon {
+    path: PathBuf,
+    size: u32,
+    bytes: usize,
+    pixmap: Option<Rc<Pixmap>>,
 }
 
 fn render_icon(path: &Path, size: u32) -> Result<Pixmap, String> {
@@ -209,7 +243,8 @@ mod tests {
             theme: "TestTheme".into(),
             roots: vec![root.path().join("icons")],
             paths: HashMap::new(),
-            cache: HashMap::new(),
+            cache: VecDeque::new(),
+            cache_bytes: 0,
         };
         let path = resolver.lookup("demo", 48).unwrap();
         assert!(path.ends_with("48x48/apps/demo.png"));

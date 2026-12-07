@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Thin drawing helpers over tiny-skia.
 
-use tiny_skia::{Paint, PathBuilder, Pixmap, Rect, Stroke};
+use tiny_skia::{Paint, PathBuilder, Pixmap, PixmapMut, Rect, Stroke};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rgba(pub u8, pub u8, pub u8, pub u8);
@@ -12,15 +12,15 @@ impl Rgba {
     }
 }
 
-pub struct Canvas {
-    pub pixmap: Pixmap,
+pub struct Canvas<'a> {
+    pixmap: PixmapMut<'a>,
     pub width: u32,
     pub height: u32,
 }
 
-impl Canvas {
-    pub fn new(width: u32, height: u32) -> Option<Self> {
-        let pixmap = Pixmap::new(width.max(1), height.max(1))?;
+impl<'a> Canvas<'a> {
+    pub fn from_bytes(bytes: &'a mut [u8], width: u32, height: u32) -> Option<Self> {
+        let pixmap = PixmapMut::from_bytes(bytes, width, height)?;
         Some(Self {
             pixmap,
             width,
@@ -28,8 +28,20 @@ impl Canvas {
         })
     }
 
+    #[cfg(test)]
     pub fn data(&self) -> &[u8] {
-        self.pixmap.data()
+        self.pixmap.as_ref().data()
+    }
+
+    /// Convert premultiplied RGBA to the native-endian ARGB8888 format.
+    pub fn convert_to_argb8888(&mut self) {
+        for pixel in self.pixmap.data_mut().as_chunks_mut::<4>().0 {
+            if cfg!(target_endian = "little") {
+                pixel.swap(0, 2);
+            } else {
+                pixel.rotate_right(1);
+            }
+        }
     }
 
     pub fn clear(&mut self) {
@@ -254,7 +266,8 @@ mod tests {
 
     #[test]
     fn fills_and_blends_inside_bounds_only() {
-        let mut canvas = Canvas::new(10, 10).unwrap();
+        let mut bytes = vec![0; 10 * 10 * 4];
+        let mut canvas = Canvas::from_bytes(&mut bytes, 10, 10).unwrap();
         canvas.fill_rect(-5.0, -5.0, 40.0, 40.0, Rgba(255, 0, 0, 255));
         let pixel = &canvas.data()[0..4];
         assert_eq!(pixel, &[255, 0, 0, 255]);

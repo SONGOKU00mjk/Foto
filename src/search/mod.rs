@@ -158,6 +158,20 @@ pub fn substring_match(
         return Some((0, Vec::new()));
     }
     let sensitive = case_sensitive(needle, smart_case);
+    if haystack.is_ascii() && needle.is_ascii() {
+        let start = haystack
+            .as_bytes()
+            .windows(needle.len())
+            .position(|window| {
+                if sensitive {
+                    window == needle.as_bytes()
+                } else {
+                    window.eq_ignore_ascii_case(needle.as_bytes())
+                }
+            })?;
+        let score = 80 + (needle.len() as i32 * 2) - (start as i32).min(30);
+        return Some((score, vec![(start, start + needle.len())]));
+    }
     let hay: Vec<(usize, char)> = haystack.char_indices().collect();
     let nd: Vec<char> = needle.chars().collect();
     if nd.len() > hay.len() {
